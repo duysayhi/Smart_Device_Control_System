@@ -4,6 +4,9 @@ import { alarmPeriodChoices } from './clarification';
 import { assertUnifiedSource, routeCapability, UnifiedAdmissionError } from './capability-router';
 import type { DeviceTask } from '../agent/runtime-schema';
 import type { ExecutionStreamEvent } from '../../../types/execution';
+import { commandPlanNotices } from '../../commands/plan-notices';
+import { naturalSearchCandidate, canonicalReadWorkflow, type SourceInterpretation } from '../agent/source-recovery';
+import { commandMask } from '../agent/outcome-spec';
 
 export interface DeviceContext {
   deviceId: string; physicalId: string; backend: string; runtimeHash: string; policyMode: string; ownerId?: string; busy: boolean;
@@ -16,8 +19,9 @@ interface ExecuteRequest {
 }
 const executeRequestTtlMs = 300000, executeRequestLimit = 100;
 export interface UnifiedAdapters {
+  interpretSource?(source: string): Promise<SourceInterpretation>;
   context(deviceId: string): Promise<DeviceContext>;
-  prepare(source: string, deviceId: string, engine: 'V2'): Promise<PreparedView>;
+  prepare(source: string, deviceId: string, engine: 'V2', plannerMode?: 'AUTO' | 'RULES_FIRST' | 'ADAPTIVE'): Promise<PreparedView>;
   start(reference: string): Promise<DeviceTask>;
   tasks(): Promise<DeviceTask[]>;
   cancel(task: DeviceTask): Promise<void>;
@@ -54,7 +58,35 @@ export class UnifiedAgentService {
   private busy(physicalId: string) { return [...this.executions.values()].some(l => l.view.plan.physicalId === physicalId && !terminal(l.view)); }
   constructor(private readonly adapters: UnifiedAdapters, private readonly now: () => number = Date.now) {}
   async analyzeForDashboard(input: unknown): Promise<AnalysisView> {
-    const parsed = parseInput(input), options = alarmPeriodChoices(parsed.source);
+    const parsed = parseInput(input);
+    const candidate = naturalSearchCandidate(parsed.source);
+    let recoverSource = false;
+    if (!candidate) {
+      try { routeCapability(parsed.source); }
+      catch (error) {
+        if (!(error instanceof UnifiedAdmissionError) || !['UNSUPPORTED_OUTCOME', 'NEEDS_CLARIFICATION'].includes(error.code) || /\b(khong|dung|do not|never)\b/.test(commandMask(parsed.source))) throw error;
+        recoverSource = true;
+      }
+    }
+    if ((candidate || recoverSource) && this.adapters.interpretSource) {
+      const c = await this.adapters.context(parsed.deviceId); requireBackend(c);
+      if (c.busy || this.busy(c.physicalId)) throw Error('BLOCKED: selected physical device already has an execution.');
+      let interpretation: SourceInterpretation;
+      try { interpretation = await this.adapters.interpretSource(parsed.source); }
+      catch { throw new UnifiedAdmissionError('NEEDS_CLARIFICATION', 'Chưa lập được kế hoạch giữ đủ mục tiêu từ câu gốc. Nêu rõ ứng dụng và đặt từ khóa trong ngoặc kép; không có thao tác nào được gửi.'); }
+      const expected = candidate?.canonical ?? canonicalReadWorkflow(parsed.source, interpretation.decomposition);
+      if (interpretation.original !== parsed.source || interpretation.source !== expected) throw Error('NEEDS_CLARIFICATION: Model interpretation does not preserve the supplied app/query.');
+      const fresh = await this.adapters.context(parsed.deviceId);
+      if (binding(c) !== binding(fresh) || fresh.busy || this.busy(fresh.physicalId)) throw Error('Device or permission changed during interpretation; analyze again.');
+      const plan = await this.analyze({ ...parsed, source: interpretation.source });
+      plan.clarifiedFrom = parsed.source;
+      plan.interpretationMetrics = interpretation.metrics;
+      plan.confirmations.unshift('Đã chuẩn hóa mục tiêu mở/tìm kiếm; chưa phát nhạc/video. Kiểm tra đủ ứng dụng và từ khóa trong kế hoạch trước khi Thực thi.');
+      const stored = this.plans.get(plan.reference)!;
+      stored.view = structuredClone(plan);
+      return { plan };
+    }
+    const options = alarmPeriodChoices(parsed.source);
     if (!options) return { plan: await this.analyze(parsed) };
     const route = routeCapability(parsed.source);
     const c = await this.adapters.context(parsed.deviceId); requireBackend(c);
@@ -92,13 +124,15 @@ export class UnifiedAgentService {
     const parsed = parseInput(input), { source, deviceId } = parsed, route = routeCapability(source);
     const c = await this.adapters.context(deviceId); requireBackend(c);
     if (c.busy || this.busy(c.physicalId)) throw Error('BLOCKED: selected physical device already has an execution.');
-    const result = await this.adapters.prepare(source, deviceId, 'V2');
+    const result = await this.adapters.prepare(source, deviceId, 'V2', parsed.plannerMode);
     const fresh = await this.adapters.context(deviceId);
     if (binding(c) !== binding(fresh) || fresh.busy || this.busy(fresh.physicalId)) throw Error('Device or permission changed during analysis; analyze again.');
     const reference = randomUUID(), expiresAt = Math.min(result.expiresAt, this.now() + 85000);
     if (expiresAt <= this.now()) throw Error('Analysis authorization expired; analyze again.');
     const view: PlanView = { reference, source, deviceId, physicalId: c.physicalId, engine: 'V2', catalog: route.catalog,
-      expiresAt, summary: result.summary, steps: result.steps, confirmations: result.confirmations, reason: route.reason, analysisMetrics: result.metrics };
+      expiresAt, summary: result.summary, steps: result.steps, plannerMode: parsed.plannerMode ?? 'AUTO',
+      confirmations: [...new Set([...commandPlanNotices(route.catalog), ...result.confirmations])],
+      reason: route.reason, analysisMetrics: result.metrics, commandContract: result.commandContract };
     for (const [id, old] of this.plans) if (old.view.expiresAt <= this.now() || old.consumed) this.plans.delete(id);
     if (this.plans.size >= 100) throw Error('Too many pending plans.');
     this.plans.set(reference, { view, input: parsed, binding: binding(c), consumed: false, workerReference: result.reference });

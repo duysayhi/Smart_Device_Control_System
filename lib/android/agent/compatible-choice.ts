@@ -60,7 +60,8 @@ export async function chooseCompatible<T>(schema: z.ZodType<T>, system: string, 
   const reduced = input.candidates.filter(c => ranked.ids.includes(c.id) || c.id === ranked.abstain);
   // Keep the caller's full schema validation; the provider cannot widen the set.
   let raw: T;
-  try { raw = await reasoner.generate(schema, system, { request: context.source, commandRef: input.commandRef,
+  try { raw = await reasoner.generate(schema, system, { request: context.source, commandRef: input.commandRef, phase: context.phase,
+    state: input.state, verifiedHistory: input.verifiedHistory, remainingMs: budget.remaining(),
     candidates: reduced.map(c => ({ id: c.id, action: c.action, role: c.role, effect: c.effect, label: c.label?.slice(0, 100) })) }, budget, signal); }
   catch { signal?.throwIfAborted(); budget.check(); return { decision: decision(ranked.abstain), skipped: false, abstained: true, rejected: true }; }
   signal?.throwIfAborted(); budget.check();

@@ -7,6 +7,11 @@ import { commandMask, foldIntent, type OutcomeSpecV2 } from './outcome-spec';
 import { enterSearchBoundary, politeWords } from './natural-phrasing';
 
 export function needsPhrasingReview(request: string, original: OutcomeSpecV2): boolean {
+  // These outcomes have already been derived by the shared closed grammar,
+  // including courtesy syntax and exact source-bound values. Synonyms alone
+  // do not require a second interpretation proposal. Effect/app/UI checks
+  // still run in the normal catalog and executor.
+  if (original.outcomes.every(o => ['LAUNCH', 'SEARCH'].includes(o.kind) && !o.negated && !o.ambiguity.length && o.effect === 'READ')) return false;
   const first = original.outcomes[0], second = original.outcomes[1];
   const gap = second ? commandMask(request).slice(first.span.end, second.span.start).trim() : undefined;
   return Boolean(enterSearchBoundary(commandMask(request))) && gap !== undefined && ['', 'de', 'to'].includes(gap) ||

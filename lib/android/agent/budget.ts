@@ -16,6 +16,9 @@ export class AgentBudget {
   readonly queueOwner = randomUUID();
   runtimeIdentity?: { executionId: string; deviceId: string; physicalId?: string };
   readonly reasoningMeasurements: ReasoningMeasurement[] = [];
+  readonly adaptiveDecisions: { nodeId: string; snapshotId: string; phase: string; candidateCount: number; choice: string; action?: string; label?: string; status: 'SELECTED' | 'ABSTAINED'; elapsedMs: number;
+    selectedBy?: 'MODEL' | 'BACKEND_SINGLETON'; modelChoice?: string; diagnostic?: string }[] = [];
+  readonly assistanceEvents: { category: string; status: 'REQUESTED' | 'APPROVED' | 'DENIED' | 'EXPIRED' | 'CANCELLED' | 'UNRESOLVED'; atMs: number; choice?: string }[] = [];
   readonly snapshotSources: Record<string, number> = {};
   readonly profiling = { rpcCount: 0, rpcMs: 0, sourceRpcMs: 0, elementRpcMs: 0, parseCount: 0, parseMs: 0, groundingMs: 0, adbCount: 0, adbMs: 0, singletonClausesSkipped: 0, singletonCandidatesSkipped: 0 };
   readonly webVerification: { phase: string; urlMatches?: boolean; titleMatches?: boolean; ready?: boolean; pageError?: boolean; changed?: boolean }[] = [];
@@ -32,5 +35,5 @@ export class AgentBudget {
     this.counters[kind]++;
   }
   recordSnapshot(source = 'UNATTRIBUTED') { this.consume('snapshots'); this.snapshotSources[source] = (this.snapshotSources[source] ?? 0) + 1; }
-  summary() { this.timings.totalMs = Math.round(performance.now() - this.started); return { counters: { ...this.counters }, timings: { ...this.timings }, reasoningMeasurements: this.reasoningMeasurements.map(row => ({ ...row })), measurements: this.measurements.slice(), snapshotSources: { ...this.snapshotSources }, webVerification: this.webVerification.slice(-24), profiling: { ...this.profiling } }; }
+  summary() { this.timings.totalMs = Math.round(performance.now() - this.started); return { counters: { ...this.counters }, timings: { ...this.timings }, assistanceEvents: this.assistanceEvents.map(row => ({ ...row })), adaptiveDecisions: this.adaptiveDecisions.map(row => ({ ...row })), reasoningMeasurements: this.reasoningMeasurements.map(row => ({ ...row })), measurements: this.measurements.slice(), snapshotSources: { ...this.snapshotSources }, webVerification: this.webVerification.slice(-24), profiling: { ...this.profiling } }; }
 }

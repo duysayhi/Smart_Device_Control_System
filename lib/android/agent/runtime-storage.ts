@@ -4,9 +4,14 @@ import { tmpdir } from 'node:os';
 import { readdirSync, readFileSync } from 'node:fs';
 export function androidRuntimeDigest(): string | undefined {
   try {
-    const root = join(process.cwd(), 'lib', 'android');
-    return createHash('sha256').update(readdirSync(root, { recursive: true }).filter((f): f is string => typeof f === 'string' && f.endsWith('.ts')).sort()
-      .map(f => f + '\n' + readFileSync(join(root, f), 'utf8')).join('\n')).digest('hex');
+    // Command schemas/prompts are imported by the Worker too. Changing them
+    // must invalidate an older process just like changing Android planner code.
+    const sources = ['android', 'commands'].flatMap(directory => {
+      const root = join(process.cwd(), 'lib', directory);
+      return readdirSync(root, { recursive: true }).filter((f): f is string => typeof f === 'string' && f.endsWith('.ts')).sort()
+        .map(f => directory + '/' + f + '\n' + readFileSync(join(root, f), 'utf8'));
+    });
+    return createHash('sha256').update(sources.join('\n')).digest('hex');
   } catch { return undefined; } // Packaged deployments may omit source; acceptance must not guess a digest.
 }
 export function runtimeDirectory(root = process.cwd()) {

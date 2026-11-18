@@ -67,8 +67,9 @@ export async function workerRequest(method: 'GET' | 'POST', body?: unknown, path
   // Keep the transport alive for that bounded setup; a timeout still means UNKNOWN,
   // and neither this client nor the caller retries the admission.
   const nativeAdmission = method === 'POST' && (path === '/teach' || path === '/replay') && command?.type === 'OPEN';
+  const interpretSource = path === '/planning' && command?.type === 'INTERPRET_SOURCE';
   return fetch(`http://127.0.0.1:${connection.port}${path}${query}`, { method, headers: { Authorization: 'Bearer ' + connection.token, 'Content-Type': 'application/json' },
-    body: method === 'GET' || body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.any([AbortSignal.timeout(nativeAdmission || administrative&&['ADMIN_STAGE','ADMIN_REAUTHORIZE_STAGE'].includes(command?.type??'') || path === '/reasoning' || path === '/planning' && command?.type === 'PREPARE' ? 181000 : 20000), ...(signal ? [signal] : [])]), cache: 'no-store' });
+    body: method === 'GET' || body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.any([AbortSignal.timeout(interpretSource ? 190000 : nativeAdmission || administrative&&['ADMIN_STAGE','ADMIN_REAUTHORIZE_STAGE'].includes(command?.type??'') || path === '/reasoning' || path === '/planning' && command?.type === 'PREPARE' ? 181000 : 20000), ...(signal ? [signal] : [])]), cache: 'no-store' });
 }
 export async function queuedOllamaFetch(_url: string, options: RequestInit) {
   return workerRequest('POST', JSON.parse(String(options.body)), '/reasoning', options.signal ?? undefined);

@@ -62,8 +62,8 @@ export class CloudJsonProposalProvider implements StructuredReasoningProvider {
     finally { m.elapsedMs = performance.now() - start; budget.timings.reasoningMs += m.elapsedMs; budget.reasoningMeasurements.push(m); }
   }
 }
-export function createStructuredReasoner(): JsonReasoner {
-  if (!process.env.AGENT_STRUCTURED_PROVIDER || process.env.AGENT_STRUCTURED_PROVIDER === 'ollama') return new OllamaAgentReasoner(fetch, true);
+export function createStructuredReasoner(options: { timeoutMs?: number; numPredict?: number } = {}): JsonReasoner {
+  if (!process.env.AGENT_STRUCTURED_PROVIDER || process.env.AGENT_STRUCTURED_PROVIDER === 'ollama') return new OllamaAgentReasoner(fetch, true, options);
   if (process.env.AGENT_STRUCTURED_PROVIDER === 'groq-with-local-fallback') return new GroqLocalRouter();
   if (process.env.AGENT_STRUCTURED_PROVIDER !== 'cloud-json') throw Error('Unknown structured reasoning provider.');
   return new CloudJsonProposalProvider(process.env.AGENT_CLOUD_REASONING_URL ?? '', process.env.AGENT_CLOUD_REASONING_KEY ?? '', process.env.AGENT_CLOUD_REASONING_ENABLED === 'true');

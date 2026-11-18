@@ -11,7 +11,7 @@ export interface JsonReasoner {
   generate<T>(schema: z.ZodType<T>, system: string, input: unknown, budget: AgentBudget, signal?: AbortSignal): Promise<T>;
 }
 export class OllamaAgentReasoner implements JsonReasoner {
-  constructor(private readonly fetcher: typeof fetch = fetch, private readonly conservativeContext = false, private readonly options: { model?: string; think?: false } = {}) {}
+  constructor(private readonly fetcher: typeof fetch = fetch, private readonly conservativeContext = false, private readonly options: { model?: string; think?: false; timeoutMs?: number; numPredict?: number } = {}) {}
   async generate<T>(schema: z.ZodType<T>, system: string, input: unknown, budget: AgentBudget, signal?: AbortSignal): Promise<T> {
     budget.consume('reasoning');
     checkCancellation(signal);
@@ -33,12 +33,12 @@ export class OllamaAgentReasoner implements JsonReasoner {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         signal: queuedSignal,
         body: JSON.stringify({ model: measurement.model, stream: false, keep_alive: '10m', ...(this.options.think === false ? { think: false } : {}),
-          format: z.toJSONSchema(schema), options: { temperature: 0, num_predict: 256, num_ctx: 2048 },
+          format: z.toJSONSchema(schema), options: { temperature: 0, num_predict: this.options.numPredict ?? 256, num_ctx: 2048 },
           messages: [{ role: 'system', content: system }, { role: 'user', content }] }),
         });
         // Keep the model lease until the complete response body has been consumed.
         return { ok: reply.ok, payload: reply.ok ? await reply.json() : undefined };
-      }, signal, Math.min(45000, budget.remaining()), timing => { measurement.queueWaitMs = timing.queueWaitMs; measurement.serviceMs = timing.serviceMs; });
+      }, signal, Math.min(this.options.timeoutMs ?? 45000, budget.remaining()), timing => { measurement.queueWaitMs = timing.queueWaitMs; measurement.serviceMs = timing.serviceMs; });
       measurement.responseMs = Math.round(performance.now() - start);
       if (!response.ok) throw new AgentReasoningError('HTTP_ERROR');
       const payload = z.object({ message: z.object({ content: z.string().max(12000) }),

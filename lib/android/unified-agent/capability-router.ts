@@ -2,7 +2,7 @@ import { decidePermission } from '../agent/permission-decision';
 import { assertSafeSource } from '../safety-envelope';
 import { planChromeCommand } from '../capabilities';
 import { planWifiOff, planWifiOn, planWifiNavigation, planWifiConnection } from '../wifi-plan';
-import { commandMask, sourceClauseSpans } from '../agent/outcome-spec';
+import { assertCommandQuotes, commandMask, sourceClauseSpans } from '../agent/outcome-spec';
 import { EngineSelectionRemovedError, type PlanView } from './contracts';
 import { requireDemoCapabilities } from './demo-catalog';
 
@@ -19,6 +19,8 @@ export class UnifiedAdmissionError extends Error {
   constructor(readonly code: string, message: string) { super(code + ': ' + message); }
 }
 export function assertUnifiedSource(source: string) {
+  try { assertCommandQuotes(source); }
+  catch (error) { throw new UnifiedAdmissionError('NEEDS_CLARIFICATION', error instanceof Error ? error.message.replace(/^NEEDS_CLARIFICATION: /, '') : 'Kiểm tra dấu ngoặc trong câu lệnh.'); }
   try {
     assertSafeSource(source);
     if (decidePermission({ source, stage: 'REQUEST' }).decision === 'DENY') throw Error('DENY');

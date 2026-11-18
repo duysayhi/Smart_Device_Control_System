@@ -68,6 +68,8 @@ export interface AgentProgress {
   screen?: string; foregroundPackage?: string; counters?: Record<string, number>; timings?: Record<string, number>;
   profiling?: { rpcCount: number; rpcMs: number; sourceRpcMs: number; elementRpcMs: number; parseCount: number; parseMs: number; groundingMs: number; adbCount: number; adbMs: number };
   reasoningMeasurements?: import('./budget').ReasoningMeasurement[];
+  adaptiveDecisions?: import('./budget').AgentBudget['adaptiveDecisions'];
+  assistanceEvents?: import('./budget').AgentBudget['assistanceEvents'];
   measurements?: import('./budget').AgentBudget['measurements'];
   snapshotSources?: Record<string, number>;
   webVerification?: import('./budget').AgentBudget['webVerification'];

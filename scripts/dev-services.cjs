@@ -177,7 +177,7 @@ async function startNext() {
         "/d",
         "/s",
         "/c",
-        "pnpm run dev:web"
+        "npm run dev:web"
       ],
       {
         cwd: projectDir,

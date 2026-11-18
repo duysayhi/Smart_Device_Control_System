@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { maximalValueSpan } from './source-value';
 import { IntentBindingSchema } from './intent-schema';
-import { enterSearchBoundary, politeWords, trimValueSyntax } from './natural-phrasing';
+import { enterSearchBoundary, enterWords, searchWords, politeWords, trimValueSyntax } from './natural-phrasing';
 import { parseTemporal, TemporalRequestSchema } from './temporal-contract';
 import { matchReadStateSource } from './intent-capabilities';
 import { BrowserResultSchema, browserResultRequest, browserResultDescriptor } from './browser-result-contract';
@@ -40,10 +40,35 @@ export function commandMask(request: string): string {
   }).join('');
 }
 
+// Validate quote syntax before masking; an unfinished value must not swallow
+// subsequent requested actions or be presented as a faithful interpretation.
+export function assertCommandQuotes(request: string): void {
+  let quote = '', escaped = false;
+  const chars = Array.from(request);
+  for (let i = 0; i < chars.length; i++) {
+    const char = chars[i];
+    if (escaped) { escaped = false; continue; }
+    if (quote) {
+      if (char === '\\') { escaped = true; continue; }
+      if (char === quote || quote === '“' && char === '”') quote = '';
+      continue;
+    }
+    if (char === "'" && /\p{L}/u.test(chars[i - 1] ?? '') && /\p{L}/u.test(chars[i + 1] ?? '')) continue;
+    if (['"', "'", '“'].includes(char)) quote = char;
+    else if (char === '”') throw Error('NEEDS_CLARIFICATION: Dấu ngoặc kép đóng chưa có dấu mở. Hãy kiểm tra câu lệnh.');
+  }
+  if (quote) throw Error('NEEDS_CLARIFICATION: Thiếu dấu ngoặc đóng cho từ khóa. Hãy đóng dấu ngoặc hoặc bỏ dấu ngoặc trước khi Phân tích.');
+}
+
+/** Quoted data must also block whitespace-greedy clause separators. */
+export function commandBoundaryMask(request: string): string {
+  return commandMask(request).replace(/ /g, (space, offset: number) => /\s/.test(request[offset]) ? space : '\uE000');
+}
+
 export function sourceClauseSpans(request: string): { start: number; end: number; text: string }[] {
-  const mask = commandMask(request), spans: { start: number; end: number; text: string }[] = [];
+  const mask = commandBoundaryMask(request), spans: { start: number; end: number; text: string }[] = [];
   const verbs = '(?:open|launch|start|bring up|visit|show|view|see|read|check|tell me|what is|what\'s|how much|is|kiem tra|biet|search|find|look for|loc|do|lookup|calculate|compute|work out|create|add|save|capture|take|set|delete|erase|uninstall|send|share|play|mo|khoi chay|chon|xem|doc|di den|tim|tra cuu|tinh|tao|them|luu|chup|dat|cai(?=\\s+(?:dat\\s+)?bao thuc\\b)|bat|tat|xoa|gui|dang|chia se|thanh toan|ket noi|phat)';
-  const boundary = new RegExp('(?:(?:[,;!?]\\s*|\\.\\s+)(?:(?:and|then|but|va|roi|sau do|tiep theo|nhung)\\s+)*|\\s+(?:and|then|but|va|roi|sau do|tiep theo|nhung)\\s+)(?=(?:(?:' + politeWords + ')\\s+)*(?:(?:do not|don\'t|never|khong(?: duoc)?|dung)\\s+)?' + verbs + '\\b)', 'g');
+  const boundary = new RegExp('(?:(?:[,;!?]\\s*|\\.\\s+)(?:(?:and|then|but|va|roi|sau do|tiep theo|nhung)\\s+)*|\\s+(?:and|then|but|va|roi|sau do|tiep theo|nhung)\\s+)(?=(?:(?:' + politeWords + ')\\s+)*(?:(?:do not|don\'t|never|khong(?: duoc)?|dung)\\s+)?(?:' + enterWords + '|' + searchWords + '|' + verbs + ')\\b)', 'g');
   const add = (start: number, end: number) => {
     while (start < end && /\s/.test(request[start])) start++;
     while (end > start && /\s/.test(request[end - 1])) end--;
@@ -73,6 +98,7 @@ export function understandOutcomes(request: string): OutcomeSpecV2 { return pars
 function parseOutcomes(request: string, generalized: boolean): OutcomeSpecV2 {
   request = request.normalize('NFC').trim();
   if (!request || request.length > 2000) throw new Error('Invalid V2 request.');
+  if (generalized) assertCommandQuotes(request);
   let spans = sourceClauseSpans(request);
   if (!generalized) {
     // V1's existing result/playback planner owns these phrases; preserve its boundary contract.
@@ -97,13 +123,16 @@ function parseOutcomes(request: string, generalized: boolean): OutcomeSpecV2 {
       id: `outcome-${index + 1}`, kind: time.kind, span: { start, end, text }, value: text, negated, effect: 'LOCAL_WRITE',
       ambiguity: time.issue ? [time.issue] : [], ...(time.request ? { temporal: time.request } : {}),
     };
-    const match = command.match(/^(mo|khoi chay|open|launch|tim kiem|tim|search|tra cuu|chon|xem|doc|di den|tinh|calculate|tao|them|luu|dat|chup|capture|take|bat|tat)\s+(.+)$/);
+    const verbs = generalized
+      ? `${enterWords}|${searchWords}|chon|xem|doc|di den|tinh|calculate|tao|them|luu|dat|chup|capture|take|bat|tat`
+      : 'mo|khoi chay|open|launch|tim kiem|tim|search|tra cuu|chon|xem|doc|di den|tinh|calculate|tao|them|luu|dat|chup|capture|take|bat|tat';
+    const match = command.match(new RegExp(`^(${verbs})\\s+(.+)$`));
     let kind: OutcomeV2['kind'] = 'UNKNOWN';
     if (match) {
       const verb = match[1];
-      kind = /^(mo|khoi chay|open|launch)$/.test(verb) ? 'LAUNCH' : /^(tinh|calculate)$/.test(verb) ? 'CALCULATE' :
+      kind = new RegExp(`^(?:${generalized ? enterWords : 'mo|khoi chay|open|launch'})$`).test(verb) ? 'LAUNCH' : /^(tinh|calculate)$/.test(verb) ? 'CALCULATE' :
         /^(tao|them|luu|dat)$/.test(verb) ? 'CREATE_RECORD' : /^(chup|capture|take)$/.test(verb) ? 'CAPTURE_MEDIA' :
-        /^(bat|tat)$/.test(verb) ? 'SET_STATE' : /^(tim|tim kiem|search|tra cuu)$/.test(verb) ? 'SEARCH' : 'NAVIGATE';
+        /^(bat|tat)$/.test(verb) ? 'SET_STATE' : new RegExp(`^(?:${generalized ? searchWords : 'tim|tim kiem|search|tra cuu'})$`).test(verb) ? 'SEARCH' : 'NAVIGATE';
       if (kind === 'SEARCH' && /\b(vua|anh do|tep do|artifact|record)\b/.test(match[2])) kind = 'FIND_ARTIFACT';
       if (kind === 'LAUNCH' && /^(muc|trang|tab|page|section)\s/.test(match[2])) kind = 'NAVIGATE';
       if (kind === 'CREATE_RECORD' && /^(?:bao thuc|alarm)\s/.test(match[2])) kind = 'SET_STRUCTURED_STATE';

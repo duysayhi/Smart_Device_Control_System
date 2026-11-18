@@ -3,6 +3,7 @@ import { checkCancellation } from '../errors';
 import { discoverApplication, hasCategoryIntent, type DiscoveredApplication } from './application-discovery';
 import { foldIntent } from './outcome-spec';
 import { readLauncherLabels, type LabelReadOptions } from './launcher-labels';
+import { knownApplicationPackage, isNotesApplicationName, knownNotesPackages } from '../../commands/application-names';
 
 export interface CatalogEntry { deviceId: string; packageName: string; component: string; label?: string; labels?: string[]; observedAt: number; provenance: 'PACKAGE_MANAGER'; enabled: 'LAUNCHABLE' }
 export class AppCatalog {
@@ -33,13 +34,19 @@ export class AppCatalog {
     const requested = name ?? (capability === 'CALCULATE' ? 'calculator' : capability === 'CAPTURE_MEDIA' ? 'camera' : capability === 'FIND_ARTIFACT' ? 'gallery' : undefined);
     if (!requested) return { choices: [], reason: 'NEEDS_CLARIFICATION: application/capability has no unique proven default.' };
     const explicitPackage = /^[A-Za-z][\w]*(?:\.[\w]+)+$/.test(requested);
-    try { if (explicitPackage || !name || hasCategoryIntent(requested)) return { app: await discoverApplication(this.serial, requested, this.run, signal), choices: [] }; }
+    try { if (explicitPackage || knownApplicationPackage(requested) || !name || hasCategoryIntent(requested)) return { app: await discoverApplication(this.serial, requested, this.run, signal), choices: [] }; }
     catch (error) {
       checkCancellation(signal);
       if (error instanceof Error && /Invalid application|Invalid discovery/.test(error.message)) throw error;
+      if (explicitPackage || knownApplicationPackage(requested)) return { choices: [], reason: 'APPLICATION_NOT_INSTALLED_OR_DISABLED: ' + (knownApplicationPackage(requested) ?? requested) + '; no alternate app selected.' };
       if (capability === 'CAPTURE_MEDIA' || ['camera', 'may anh', 'cam'].includes(foldIntent(requested))) return { choices: [], reason: 'CAMERA_DEFAULT_AMBIGUOUS: no unique still-image intent handler; no label fallback.' };
     }
     // Subsequent reads recheck identity/revisions but do not repeat a partial APK scan in one transaction.
+    if (isNotesApplicationName(requested)) {
+      const installed = (await this.inventory(signal)).filter(app => knownNotesPackages.includes(app.packageName));
+      if (installed.length === 1) return { app: await discoverApplication(this.serial, installed[0].packageName, this.run, signal), choices: [] };
+      if (installed.length > 1) return { choices: installed, reason: 'APPLICATION_AMBIGUOUS: multiple installed Notes apps; specify the package.' };
+    }
     const inventory = await this.planningInventory(signal);
     const exact = inventory.filter(row => [row.label, ...(row.labels ?? [])].some(label => label && foldIntent(label).trim() === foldIntent(requested).trim()));
     const packages = [...new Set(exact.map(row => row.packageName))];

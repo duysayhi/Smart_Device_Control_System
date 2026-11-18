@@ -1,4 +1,4 @@
-import { commandMask, understandOutcomes, foldIntent } from './outcome-spec';
+import { commandMask, commandBoundaryMask, understandOutcomes, foldIntent } from './outcome-spec';
 import { maximalValueSpan } from './source-value';
 import { enterSearchBoundary, enterWords, trimValueSyntax } from './natural-phrasing';
 
@@ -33,7 +33,7 @@ export function sourceSlots(original: string, apps: readonly PlanningApp[] = [])
   }
   const leading = normalized.length - normalized.trimStart().length, request = normalized.trim();
   if (!request || request.length > 2000) throw Error('Invalid bounded source.');
-  const mask = commandMask(request), clauses: SourcePlan['clauses'] = []; let start = 0;
+  const mask = commandBoundaryMask(request), clauses: SourcePlan['clauses'] = []; let start = 0;
   const add = (end: number) => {
     while (start < end && /\s/.test(request[start])) start++;
     while (end > start && /\s/.test(request[end - 1])) end--;

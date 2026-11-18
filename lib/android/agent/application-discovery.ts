@@ -1,5 +1,6 @@
 import type { AdbRunner } from '../executor';
 import { APP_PACKAGE_ALIASES } from '../capabilities';
+import { knownApplicationPackage } from '../../commands/application-names';
 import { checkCancellation } from '../errors';
 import { normalizeUiText } from '../ui-understanding';
 import type { AgentGoal } from './schema';
@@ -34,7 +35,7 @@ export async function discoverApplication(serial: string, requestedName: string,
   };
   const launcher = ['-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER'];
   let cameraComponent: string | undefined;
-  let packageName = APP_PACKAGE_ALIASES[normalized] ?? (normalized === 'cai dat' ? APP_PACKAGE_ALIASES.settings : packagePattern.test(requested) ? requested : undefined);
+  let packageName = knownApplicationPackage(requested) ?? (Object.hasOwn(APP_PACKAGE_ALIASES, normalized) ? APP_PACKAGE_ALIASES[normalized] : undefined) ?? (packagePattern.test(requested) ? requested : undefined);
   if (!packageName && categoryIntents[normalized]) {
     const output = await read(['resolve-activity', '--brief', ...categoryIntents[normalized]]);
     const matches = output.split(/\r?\n/).map(s => s.trim()).filter(s => componentPattern.test(s));

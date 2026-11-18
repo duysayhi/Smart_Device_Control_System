@@ -18,6 +18,7 @@ import { submitAssistanceV2 } from './human-assistance-v2';
 import { OwnerTestPolicy, assertOwnerTestExecution, type OwnerTestExecution, type OwnerTestMode } from './owner-test-policy';
 import { decidePermission } from './permission-decision';
 import { prepareV2, type PreparedV2 } from './prepared-v2';
+import { commandContract } from '../../commands/command-contract';
 import type { PreparedView } from '../unified-agent/contracts';
 import { requireDemoCapabilities } from '../unified-agent/demo-catalog';
 import { TeachSession, TeachRuntimeError } from './teach-session';
@@ -434,7 +435,7 @@ export class DeviceRuntimeRegistry {
     }
   }
   private prepared = new Map<string, PreparedEntry>();
-  async prepare(source: string, deviceId: string, engine: 'V1' | 'V2'): Promise<PreparedView> {
+  async prepare(source: string, deviceId: string, engine: 'V1' | 'V2', plannerMode: 'AUTO' | 'RULES_FIRST' | 'ADAPTIVE' = 'AUTO'): Promise<PreparedView> {
     if (decidePermission({ source, stage: 'REQUEST' }).decision === 'DENY') throw Error('HARD_DENY: no preparation authorized.');
     requireDemoCapabilities(source);
     const device = (await this.adapter.discover()).find(d => d.serial === deviceId && d.status === 'device' && d.identityVerified && d.physicalId);
@@ -447,10 +448,19 @@ export class DeviceRuntimeRegistry {
       const adapter = this.adapter.v2?.(deviceId, budget) ?? (this.adapter === androidRuntimeAdapter ? androidV2Adapter(deviceId, budget) : undefined);
       if (!adapter) throw Error('V2 adapter unavailable.');
       entry.v2 = await prepareV2(source, deviceId, adapter, budget, signal);
+      entry.v2.plannerMode = plannerMode;
+      const checkedBindings = new Set<string>();
       for (const node of entry.v2.graph.nodes) {
+        signal.throwIfAborted(); budget.check();
         if (node.outcome.intent?.request.name === 'READ_STATE') continue;
-        const app = node.outcome.temporal ? await adapter.resolveTemporalApp?.(node.outcome.temporal, signal) : node.outcome.intent ? await adapter.resolveIntentApp?.(node.outcome.intent.request, signal) : (await adapter.catalog.resolve(node.app, node.capability, signal)).app;
-        if (!app || app.serial !== deviceId) throw Error('ASK: application or capability handler is missing or ambiguous.');
+        const bindingKey = JSON.stringify([node.app, node.capability, node.outcome.intent?.request, node.outcome.temporal]);
+        if (checkedBindings.has(bindingKey)) continue;
+        const resolved = node.outcome.temporal ? { app: await adapter.resolveTemporalApp?.(node.outcome.temporal, signal) } : node.outcome.intent ? { app: await adapter.resolveIntentApp?.(node.outcome.intent.request, signal) } : await adapter.catalog.resolve(node.app, node.capability, signal);
+        if (!resolved.app || resolved.app.serial !== deviceId) {
+          const detail = 'reason' in resolved && typeof resolved.reason === 'string' ? resolved.reason : 'No unique installed application/capability handler.';
+          throw Error(`APPLICATION_NOT_READY: ${node.app ?? node.capability}. ${detail} No device action was sent.`);
+        }
+        checkedBindings.add(bindingKey);
       }
     }
     if (entry.goal?.originalRequest !== source && engine === 'V1') throw Error('Prepared source mismatch.');
@@ -459,9 +469,11 @@ export class DeviceRuntimeRegistry {
     for (const [id, old] of this.prepared) if (old.expiresAt <= Date.now()) this.prepared.delete(id);
     if (this.prepared.size >= 100) throw Error('Too many pending plans.');
     this.prepared.set(reference, entry);
-    return { reference, expiresAt: entry.expiresAt, summary: entry.v2?.summary ?? source, metrics: budget.summary(),
-      steps: entry.goal?.subgoals.map(s => s.description) ?? entry.v2!.graph.nodes.map(n => n.capability === 'VERIFY_PLAYBACK' ? 'Xác minh đúng video và tiến độ phát qua hai lần đọc mới' : n.outcome.span.text),
-      confirmations: engine === 'V2' ? ['Existing interpretation/effect confirmation and Human Assistance remain enforced by V2.'] : ['Existing independent policy and native/DOM postconditions.'] };
+    return { reference, expiresAt: entry.expiresAt, summary: entry.v2?.summary ?? source, metrics: budget.summary(), commandContract: entry.v2 ? commandContract(entry.v2.graph) : undefined,
+      steps: entry.goal?.subgoals.map(s => s.description) ?? entry.v2!.graph.nodes.map(n => n.capability === 'VERIFY_PLAYBACK' ? 'Xác minh đúng video và tiến độ phát qua hai lần đọc mới' :
+        n.capability === 'SEARCH' ? `Tìm kiếm trong ${n.app ?? 'ứng dụng hiện tại'}: ${n.outcome.value}` :
+        n.capability === 'LAUNCH' ? `Mở ứng dụng: ${n.app ?? n.outcome.value}` : n.outcome.span.text),
+      confirmations: engine === 'V2' ? [plannerMode === 'ADAPTIVE' ? 'Qwen chọn thao tác từ UI đang quan sát; backend kiểm tra lại trước khi gửi và xác minh kết quả độc lập. Tối đa 8 lượt suy luận; có thể dừng để hỏi bạn.' : 'Ưu tiên luật; chỉ gọi model khi cần diễn giải hoặc chọn giữa nhiều thao tác.', 'Existing interpretation/effect confirmation and Human Assistance remain enforced by V2.'] : ['Existing independent policy and native/DOM postconditions.'] };
   }
   async startPrepared(reference: string): Promise<DeviceTask[]> {
     const entry = this.prepared.get(reference);
@@ -640,7 +652,7 @@ export class DeviceRuntimeRegistry {
     }
   }
   private async execute(entry: RuntimeEntry) {
-    const { task, controller } = entry, budget = new AgentBudget();
+    const { task, controller } = entry, budget = new AgentBudget(entry.prepared?.v2?.plannerMode && entry.prepared.v2.plannerMode !== 'RULES_FIRST' ? { reasoning: 8, timeMs: 300000 } : {});
     budget.runtimeIdentity = { executionId: task.executionId, deviceId: task.deviceId };
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(budget.limits.timeMs), ...(entry.ownerScope ? [AbortSignal.timeout(Math.max(0, entry.ownerScope.expiresAt - Date.now()))] : [])]);
     let execution: AgentExecution | undefined, loopOwnsCleanup = false;

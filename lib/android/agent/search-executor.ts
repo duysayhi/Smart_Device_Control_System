@@ -19,6 +19,7 @@ export class SearchNeedsUserAction extends SearchBlocked {
 export async function runGenericSearch(input: { node: GoalNodeV2; deviceId: string; executionId: string; execution: V2Execution; budget: AgentBudget; signal?: AbortSignal; ownerScope?: OwnerTestExecution;
   surface?: 'BROWSER_ORGANIC';
   videoSearch?: boolean;
+  modelGuided?: boolean;
   fresh(carry?: Observation): Promise<Observation>; choose(candidates: GroundedCandidateV2[]): Promise<string>;
   keyboard?(): Promise<KeyboardVisibility>;
   userAction?(action: SearchUserAction): Promise<void>;
@@ -50,8 +51,8 @@ export async function runGenericSearch(input: { node: GoalNodeV2; deviceId: stri
         if (snapshot.nodes.some(n => n.displayed !== false && /ProgressBar/.test(n.className))) { input.progress({ phase: 'WAIT_SEARCH_UI_READY', query: scope.query }); continue; }
         throw new SearchBlocked('SEARCH_AFFORDANCE_UNAVAILABLE_OR_AMBIGUOUS: no search control was guessed.');
       }
-      const id = candidates.length === 1 ? candidates[0].id : await input.choose(candidates);
-      if (candidates.length === 1) budget.profiling.singletonCandidatesSkipped++;
+      const id = candidates.length === 1 && !input.modelGuided ? candidates[0].id : await input.choose(candidates);
+      if (candidates.length === 1 && !input.modelGuided) budget.profiling.singletonCandidatesSkipped++;
       const selected = candidates.find(c => c.id === id); if (!selected) throw Error('Search choice is outside the grounded manifest.');
       // Dispatch independently reads native state again; reuse only this still-fresh selection observation.
       const fresh = Date.now() - snapshot.timestamp <= 2000 ? snapshot : await input.fresh(), c = revalidateGroundedCandidate(selected, node, fresh, input.executionId, execution.sessionId()!, false, '', false, false, undefined, scope);

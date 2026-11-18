@@ -87,3 +87,17 @@ test('internal legacy interpret handler returns complete Chrome plan locally and
     assert.equal(malformed.status, 422); assert.match((await malformed.json()).error, /CLICK address_bar/);
   } finally { if (old === undefined) delete process.env.ANDROID_EXECUTOR_BACKEND; else process.env.ANDROID_EXECUTOR_BACKEND = old; }
 });
+
+test('quick commands return a validated plan without calling the model', async () => {
+  const old = process.env.ANDROID_EXECUTOR_BACKEND; process.env.ANDROID_EXECUTOR_BACKEND = 'appium';
+  try {
+    const before = modelCalls;
+    const response = await POST(request('Về màn hình chính'));
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.deepEqual(body.actionPlan, {
+      intent: 'go_home', isSensitive: false, actions: [{ type: 'PRESS_KEY', key: 'HOME' }],
+    });
+    assert.equal(modelCalls, before);
+  } finally { if (old === undefined) delete process.env.ANDROID_EXECUTOR_BACKEND; else process.env.ANDROID_EXECUTOR_BACKEND = old; }
+});

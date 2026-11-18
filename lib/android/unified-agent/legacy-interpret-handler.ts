@@ -6,6 +6,7 @@ import { isLocalMutation } from '@/lib/android/agent/request-origin';
 import { assertSafeSource } from '@/lib/android/safety-envelope';
 import { issuePlanAuthorization } from '@/lib/android/action-plan-authorization';
 import { listAndroidDevices } from '@/lib/android/adb';
+import { planQuickCommand } from '@/lib/commands/quick-command-templates';
 import {
   ActionPlanBaseSchema,
   ActionPlanSchema,
@@ -48,6 +49,11 @@ export async function handleLegacyInterpret(request: Request) {
       return Response.json({ success: false, error: 'ANDROID_EXECUTOR_BACKEND must be appium or adb.' }, { status: 500 });
     }
     const dynamicUi = backend === 'appium';
+    const quickPlan = planQuickCommand(input.data.prompt);
+    if (quickPlan) {
+      validateAndroidPlan(quickPlan.actions, dynamicUi);
+      return respondPlan(quickPlan);
+    }
     const wifiPlan = planWifiOff(input.data.prompt) ?? planWifiOn(input.data.prompt) ?? planWifiNavigation(input.data.prompt) ?? planWifiConnection(input.data.prompt);
     if (wifiPlan) {
       if (!dynamicUi) return Response.json({ success: false, error: 'Wi-Fi control requires Appium.' }, { status: 422 });

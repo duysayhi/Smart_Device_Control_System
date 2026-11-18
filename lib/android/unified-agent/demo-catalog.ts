@@ -8,6 +8,7 @@ import { requestedPhoto } from '../agent/state-target';
 import { requestedRecord } from '../agent/record-forms';
 import { enterWords, politeWords, trimValueSyntax } from '../agent/natural-phrasing';
 import { videoResultDescriptor } from '../agent/video-result-contract';
+import { applicationPackageAliases, canonicalApplicationName } from '../../commands/application-names';
 
 export type DemoStatus = 'ENABLED' | 'EXPERIMENTAL' | 'DISABLED';
 const entry = (status: DemoStatus, label: string) => Object.freeze({ status, label,
@@ -17,6 +18,7 @@ const entry = (status: DemoStatus, label: string) => Object.freeze({ status, lab
 // P1_STATUS=PENDING. This is the sole availability catalog, not an execution grant.
 export const demoCatalog = Object.freeze({
   OPEN_APP: Object.freeze({ ...entry('ENABLED', 'Mo ung dung'), applications: Object.freeze([
+    ...Object.keys(applicationPackageAliases),
     'youtube', 'com.google.android.youtube', 'chrome', 'com.android.chrome',
     'drive', 'google drive', 'com.google.android.apps.docs',
     'my files', 'files', 'tep cua ban', 'file cua ban', 'com.sec.android.app.myfiles',
@@ -69,7 +71,7 @@ function launchCapability(name: string, binding: IntentBinding | undefined): Dem
 }
 
 function launchName(outcome: OutcomeV2): string | undefined {
-  if (outcome.kind === 'LAUNCH') return foldIntent(outcome.app ?? outcome.value).trim();
+  if (outcome.kind === 'LAUNCH') return canonicalApplicationName(outcome.app ?? outcome.value);
   if (outcome.kind !== 'UNKNOWN') return;
   const text = outcome.span.text, mask = commandMask(text);
   const prefix = new RegExp('^(?:(?:' + politeWords + ')\\s+)*(?:' + enterWords + ')\\s+').exec(mask);
@@ -107,7 +109,7 @@ function identify(outcome: OutcomeV2, application: string, browserFirst: boolean
   }
   if (name !== undefined) return launchCapability(name, binding);
   if (outcome.kind === 'SEARCH') {
-    const app = foldIntent(outcome.app ?? application);
+    const app = canonicalApplicationName(outcome.app ?? application);
     if (browserFirst && demoCatalog.BROWSER_FIRST.applications.includes(app)) return 'BROWSER_FIRST';
     return demoCatalog.SEARCH.applications.includes(app) ? 'SEARCH' : 'UNSUPPORTED';
   }

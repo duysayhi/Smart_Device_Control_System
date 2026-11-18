@@ -8,6 +8,8 @@ import { developmentPolicyEnabled } from '@/lib/android/policy-mode';
 import type { DeviceTask } from '@/lib/android/agent/runtime-schema';
 import type { AndroidAdbDevice } from '@/types/device';
 import type { OwnerTestMode } from '@/lib/android/agent/owner-test-policy';
+import type { SourceInterpretation } from '@/lib/android/agent/source-recovery';
+import { commandDiagnostic } from '@/lib/commands/command-contract';
 
 async function payload<T>(response: Response): Promise<T> {
   const value = await response.json();
@@ -19,6 +21,7 @@ const state = async () => payload<RuntimeState>(await workerRequest('GET'));
 const globalService = globalThis as typeof globalThis & { phoneCommanderUnifiedCatalog?: UnifiedAgentService };
 function service() {
   return globalService.phoneCommanderUnifiedCatalog ??= new UnifiedAgentService({
+    async interpretSource(source) { return payload<SourceInterpretation>(await workerRequest('POST', { type: 'INTERPRET_SOURCE', source }, '/planning')); },
     async context(deviceId) {
       const data = await state(), d = data.devices.find(d => d.serial === deviceId && d.status === 'device' && d.identityVerified && d.physicalId);
       if (!d?.physicalId) throw Error('BLOCKED: selected physical device identity is unavailable.');
@@ -27,7 +30,7 @@ function service() {
         policyMode: developmentPolicyEnabled() ? 'development' : 'normal', ownerId: data.ownerTestModes.find(m => m.deviceId === deviceId && m.physicalId === d.physicalId && m.expiresAt > Date.now())?.id,
         busy: data.tasks.some(t => !t.finishedAt && (t.deviceId === deviceId || t.physicalId === d.physicalId)) };
     },
-    async prepare(source, deviceId, engine) { return payload<PreparedView>(await workerRequest('POST', { type: 'PREPARE', source, deviceId, engine }, '/planning')); },
+    async prepare(source, deviceId, engine, plannerMode) { return payload<PreparedView>(await workerRequest('POST', { type: 'PREPARE', source, deviceId, engine, plannerMode }, '/planning')); },
     async start(reference) {
       const response = await workerRequest('POST', { type: 'START_PREPARED', reference }, '/planning');
       if (!response.ok) throw new UnifiedNotSentError((await response.json()).error ?? 'Worker rejected admission before scheduling.');
@@ -68,6 +71,7 @@ export async function POST(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unified request blocked.';
     const code = error instanceof UnifiedPlanError || error instanceof UnifiedExecuteRequestError || error instanceof UnifiedAdmissionError || error instanceof EngineSelectionRemovedError ? error.code : undefined;
-    return Response.json({ error: message, ...(code ? { code } : {}), status: /ASK|CLARIFICATION|ambiguous|AM_PM_REQUIRED/i.test(message) ? 'ASK' : 'BLOCKED' }, { status: code === 'ENGINE_SELECTION_REMOVED' ? 400 : code === 'HARD_DENY' ? 403 : 409 });
+    const diagnostic = typeof raw?.input?.source === 'string' && code && ['CAPABILITY_DISABLED', 'UNSUPPORTED_OUTCOME', 'NEEDS_CLARIFICATION'].includes(code) ? commandDiagnostic(raw.input.source, code) : undefined;
+    return Response.json({ error: message, ...(code ? { code } : {}), ...(diagnostic ? { diagnostic } : {}), status: /ASK|CLARIFICATION|ambiguous|AM_PM_REQUIRED/i.test(message) ? 'ASK' : 'BLOCKED' }, { status: code === 'ENGINE_SELECTION_REMOVED' ? 400 : code === 'HARD_DENY' ? 403 : 409 });
   }
 }

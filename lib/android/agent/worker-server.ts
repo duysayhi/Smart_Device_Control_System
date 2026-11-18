@@ -10,6 +10,7 @@ import { sharedReasoningScheduler } from './reasoning-scheduler';
 import type { WorkerAddress } from './runtime-storage';
 import { z } from 'zod';
 import { CatalogWarmup } from './catalog-warmup';
+import { interpretCommandSource } from './source-recovery';
 import { PreparedCommand } from '../unified-agent/contracts';
 import { TeachCommand } from './teach-contracts';
 import { TeachRuntimeError } from './teach-session';
@@ -140,7 +141,7 @@ export async function startWorker(options: { directory?: string; adapter?: Runti
         admitting++;
         try {
           await warmup?.pause();
-          response.end(JSON.stringify(command.type === 'PREPARE' ? await registry.prepare(command.source, command.deviceId, command.engine) : { tasks: await registry.startPrepared(command.reference) }));
+          response.end(JSON.stringify(command.type === 'INTERPRET_SOURCE' ? await interpretCommandSource(command.source, AbortSignal.timeout(185000)) : command.type === 'PREPARE' ? await registry.prepare(command.source, command.deviceId, command.engine, command.plannerMode) : { tasks: await registry.startPrepared(command.reference) }));
         } finally { admitting--; warmup?.schedule(); }
         return;
       }
