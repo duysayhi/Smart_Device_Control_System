@@ -6,6 +6,12 @@ Tài liệu dành cho **Windows, dùng PowerShell**. Với CMD, dùng `cd /d "Đ
 
 ## Mục lục
 
+USB/Wi-Fi hybrid connectivity: [Setup, security, reconnect and acceptance](docs/hybrid-connectivity.md).
+
+Goal Agent state-aware navigation: [Behavior, verification and acceptance](docs/state-aware-navigation.md).
+
+Agent V2 owner-authorized, non-destructive testing: [Setup, scope and real-device acceptance](docs/owner-authorized-test-mode.md).
+
 - [1. Các thành phần cần tải](#1-các-thành-phần-cần-tải)
 - [2. Cài Node.js và dependency](#2-cài-nodejs-và-dependency)
 - [3. Cài ADB và kết nối Android](#3-cài-adb-và-kết-nối-android)
@@ -93,7 +99,7 @@ npm.cmd ci
 
 `npm.cmd ci` cài dependency theo lockfile, thay thế `node_modules` nếu đã có. Nếu package và lockfile không khớp, chạy `npm.cmd install` để cập nhật và giữ `package-lock.json` mới cùng mã nguồn.
 
-Các lệnh dự án chạy tại **thư mục gốc**, không tại `apps/web/src`. Hướng dẫn dùng npm, không cần cài thêm pnpm cho cùng lần thiết lập.
+Các lệnh dự án chạy tại **thư mục gốc**. Hướng dẫn dùng npm, không cần cài thêm pnpm cho cùng lần thiết lập.
 
 ## 3. Cài ADB và kết nối Android
 
@@ -475,7 +481,6 @@ tests/state-observer.test.cjs        Unit test observer/session/matching/verifie
 tests/android-observer.integration.cjs Bài thử thật 3 ứng dụng, opt-in
 tests/android-observer-api.integration.cjs API streaming/lock/cancellation thật, opt-in
 types/                              Kiểu dữ liệu TypeScript
-apps/web/src/                       Mã bổ sung, không có script chạy riêng ở gốc
 ```
 
 | Phạm vi | Trạng thái |

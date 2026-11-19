@@ -56,6 +56,7 @@ export function restoreOptionals(value: unknown, source: Schema, root = source):
 }
 export interface ChatRequest {
   model: string; stream: false; format: Schema;
+  keep_alive?: string; think?: boolean;
   messages: { role: string; content: string }[];
   options?: { temperature?: number; num_predict?: number; num_ctx?: number };
 }
