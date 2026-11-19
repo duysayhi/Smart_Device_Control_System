@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { checkCancellation } from '../errors';
 import type { AgentBudget, ReasoningMeasurement } from './budget';
 import { sharedReasoningScheduler } from './reasoning-scheduler';
+import { reasoningFetch, reasoningModel } from '../../ai/provider';
 
 export class AgentReasoningError extends Error {
   constructor(readonly code: ReasoningMeasurement['status']) { super(`Agent reasoning ${code}.`); }
@@ -16,20 +17,14 @@ export class OllamaAgentReasoner implements JsonReasoner {
     budget.consume('reasoning');
     checkCancellation(signal);
     const start = performance.now();
-    const measurement: ReasoningMeasurement = { model: process.env.OLLAMA_MODEL ?? 'phone-commander', elapsedMs: 0, status: 'UNAVAILABLE' };
-    const base = new URL(process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434');
-    if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('Invalid Ollama URL.');
+    const measurement: ReasoningMeasurement = { model: reasoningModel(), elapsedMs: 0, status: 'UNAVAILABLE' };
     const content = JSON.stringify(input);
     if (content.length > 16000) throw new Error('Agent reasoning context exceeded its safe size limit.');
     try {
       const response = await sharedReasoningScheduler.run(budget.runtimeIdentity?.executionId ?? budget.queueOwner, async queuedSignal => {
-        const reply = await this.fetcher(new URL('/api/chat', base), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        signal: queuedSignal,
-        body: JSON.stringify({ model: measurement.model, stream: false,
+        const reply = await reasoningFetch({ model: process.env.OLLAMA_MODEL ?? 'phone-commander', stream: false,
           format: z.toJSONSchema(schema), options: { temperature: 0, num_predict: 256, num_ctx: 2048 },
-          messages: [{ role: 'system', content: system }, { role: 'user', content }] }),
-        });
+          messages: [{ role: 'system', content: system }, { role: 'user', content }] }, queuedSignal, this.fetcher);
         // Keep the model lease until the complete response body has been consumed.
         return { ok: reply.ok, payload: reply.ok ? await reply.json() : undefined };
       }, signal, Math.max(1, Math.min(45000, budget.remaining())));

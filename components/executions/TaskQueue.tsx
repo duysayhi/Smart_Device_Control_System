@@ -3,7 +3,6 @@
 import React from 'react';
 import { 
   ListOrdered, 
-  Play, 
   RotateCw, 
   Square, 
   Eye, 

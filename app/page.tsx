@@ -10,6 +10,8 @@ import { useDashboardDemo } from '@/hooks/useDashboardDemo';
 import { useAgentRuntimes } from '@/hooks/useAgentRuntimes';
 import { useDevicePreviews } from '@/hooks/useDevicePreviews';
 import { latestDeviceTasks } from '@/lib/android/agent/runtime-schema';
+import { WirelessConnection } from '@/components/devices/WirelessConnection';
+import { ConnectionCapabilities } from '@/components/devices/ConnectionCapabilities';
 
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = React.useState('dashboard');
@@ -65,6 +67,8 @@ export default function DashboardPage() {
     >
       {/* 6. Statistics Cards – 4 Card tổng quan trạng thái */}
       <StatsOverview devices={liveDevices} />
+      <ConnectionCapabilities />
+      <WirelessConnection onConnected={refreshAndroidDevices} />
 
       {/* Khu vực giữa: Live Device Grid (65-70%) & AI Command Panel (30-35%) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -62,7 +62,7 @@ export async function listAndroidDevices(): Promise<AndroidAdbDevice[]> {
         serial,
         model,
         status,
-        connectionType: serial.includes(':') ? 'Wi-Fi' : 'USB',
+        connectionType: serial.includes(':') || serial.includes('_adb-tls-connect._tcp') ? 'Wi-Fi' : 'USB',
       }];
     });
 }

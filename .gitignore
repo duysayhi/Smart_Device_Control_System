@@ -46,3 +46,7 @@ next-env.d.ts
 
 # Locally approved browser automation drivers (not application source).
 .local-drivers/
+
+# voice controller local tooling
+/.venv/
+/bin/platform-tools/

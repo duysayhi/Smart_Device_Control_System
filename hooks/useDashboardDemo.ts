@@ -101,10 +101,10 @@ export function useDashboardDemo() {
   }, [devices]);
 
   const handleSelectAll = useCallback((deviceIds: string[]) => {
-    const liveDevice = devices.find((device) => device.isLive && device.status === 'READY' && device.connectionType === 'USB' && deviceIds.includes(device.id));
+    const liveDevice = devices.find((device) => device.isLive && device.status === 'READY' && deviceIds.includes(device.id));
     if (liveDevice) {
       selectedAndroidSerialRef.current = liveDevice.serial;
-      const selected = devices.filter(device => device.isLive && device.status === 'READY' && device.connectionType === 'USB' && deviceIds.includes(device.id)).map(device => device.id);
+      const selected = devices.filter(device => device.isLive && device.status === 'READY' && deviceIds.includes(device.id)).map(device => device.id);
       selectedIdsRef.current = selected;
       setSelectedDeviceIds(selected);
       setSelectedAndroidSerial(liveDevice.serial);
@@ -159,7 +159,7 @@ export function useDashboardDemo() {
         ...parsedPlan.data,
         commandPrompt: commandText,
         targetCount: androidDevices.some((device) =>
-          device.serial === selectedAndroidSerial && device.status === 'device' && device.connectionType === 'USB'
+          device.serial === selectedAndroidSerial && device.status === 'device'
         ) ? 1 : 0,
       });
       setPlanStatus('SUCCESS');
@@ -184,7 +184,6 @@ export function useDashboardDemo() {
     if (
       !currentPlan ||
       targetDevice?.status !== 'device' ||
-      targetDevice.connectionType !== 'USB' ||
       isExecuting ||
       executionAbortControllerRef.current
     ) return;

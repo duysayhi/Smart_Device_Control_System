@@ -3,7 +3,6 @@
 import React from 'react';
 import { 
   Columns3, 
-  Maximize2, 
   CheckSquare, 
   Square,
   Sparkles,

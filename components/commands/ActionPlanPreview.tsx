@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { FileJson, Copy, Check, Terminal, AlertTriangle, Cpu } from 'lucide-react';
+import { Copy, Check, Terminal, AlertTriangle, Cpu } from 'lucide-react';
 import { ActionPlan, PlanStatus } from '@/types/command';
-import { cn } from '@/lib/utils';
 
 interface ActionPlanPreviewProps {
   plan: ActionPlan | null;

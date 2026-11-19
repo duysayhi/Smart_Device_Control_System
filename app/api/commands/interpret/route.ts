@@ -5,6 +5,8 @@ import {
   ActionPlanBaseSchema,
   ActionPlanSchema,
 } from "@/lib/validators/action-plan.schema";
+import { aiSettings, simpleLocalPlan } from '@/lib/ai/provider';
+import { isLocalSameOrigin } from '@/lib/android/agent/request-origin';
 
 
 const RequestSchema = z.object({
@@ -18,6 +20,7 @@ const OllamaResponseSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isLocalSameOrigin(request)) return Response.json({ error: 'Origin không hợp lệ.' }, { status: 403 });
   // 1. Nhận và kiểm tra câu lệnh
   const body = await request.json().catch(() => null);
 
@@ -31,11 +34,22 @@ export async function POST(request: Request) {
   }
 
   try {
+    const settings = aiSettings();
     const backend = process.env.ANDROID_EXECUTOR_BACKEND ?? 'appium';
     if (backend !== 'adb' && backend !== 'appium') {
       return Response.json({ success: false, error: 'ANDROID_EXECUTOR_BACKEND must be appium or adb.' }, { status: 500 });
     }
     const dynamicUi = backend === 'appium';
+    if (settings.provider !== 'openai') {
+      const local = simpleLocalPlan(input.data.prompt);
+      if (local) {
+        const plan = ActionPlanSchema.parse(local);
+        validateAndroidPlan(plan.actions, dynamicUi);
+        return Response.json({ success: true, actionPlan: plan, provider: 'local-rules' });
+      }
+    }
+    if (settings.provider !== 'local' && !settings.cloudConfigured) return Response.json({ success: false,
+      error: 'Lệnh này cần cloud AI. Thêm OPENAI_API_KEY vào cấu hình server, hoặc chọn AI_PROVIDER=local để dùng Ollama.' }, { status: 503 });
     const timeoutMs = Number(process.env.OLLAMA_TIMEOUT_MS ?? 180000);
 
     // 2. Gọi Ollama
@@ -46,7 +60,7 @@ export async function POST(request: Request) {
         headers: {
           "Content-Type": "application/json",
         },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeoutMs)]),
         body: JSON.stringify({
           model: process.env.OLLAMA_MODEL ?? "phone-commander",
           stream: false,
@@ -161,7 +175,7 @@ Danh mục executor ở trên có ưu tiên cao nhất nếu các quy tắc trư
       return Response.json(
         {
           success: false,
-          error: "Không thể phân tích câu lệnh bằng Ollama",
+          error: "AI chưa phân tích được câu lệnh. Kiểm tra dịch vụ, model và hạn mức.",
         },
         { status: 502 }
       );
@@ -173,7 +187,7 @@ Danh mục executor ở trên có ưu tiên cao nhất nếu các quy tắc trư
 
     if (!ollama.success) {
       return Response.json(
-        { success: false, error: "Phản hồi Ollama không hợp lệ" },
+        { success: false, error: "Phản hồi AI không hợp lệ" },
         { status: 502 }
       );
     }
@@ -226,7 +240,7 @@ Danh mục executor ở trên có ưu tiên cao nhất nếu các quy tắc trư
         success: false,
         error: isTimeout
           ? "AI xử lý quá thời gian cho phép"
-          : "Không thể kết nối đến Ollama",
+          : "Không thể kết nối dịch vụ AI",
       },
       { status: isTimeout ? 504 : 503 }
     );

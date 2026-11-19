@@ -51,6 +51,16 @@ function adapterFor(options = {}) {
 }
 function start(registry, jobs, requestId = randomUUID()) { return registry.start(RuntimeCommand.parse({ type: 'START', requestId, jobs })); }
 
+test('SIMULATION: an authorized Wi-Fi device can start and complete an Agent task', async () => {
+  const fake = adapterFor({}), discover = fake.adapter.discover;
+  fake.adapter.discover = async () => (await discover()).map(device => ({ ...device, connectionType: 'Wi-Fi' }));
+  const registry = new DeviceRuntimeRegistry(fake.adapter);
+  const [created] = await start(registry, [{ deviceId: 'SIM-A', goal: 'Open Chrome' }]);
+  await registry.settled(created.executionId);
+  assert.equal(registry.list()[0].status, 'COMPLETED');
+  assert.equal(fake.instances.get('SIM-A').closed, 1);
+});
+
 test('SIMULATION: two independent Agents dispatch concurrently; A recovery does not stop B', async () => {
   const gate = deferred(), fake = adapterFor({ popup: 'SIM-A', gates: { 'SIM-A': gate } }), registry = new DeviceRuntimeRegistry(fake.adapter);
   const created = await start(registry, [{ deviceId: 'SIM-A', goal: 'Open Chrome' }, { deviceId: 'SIM-B', goal: 'Open Settings' }]);

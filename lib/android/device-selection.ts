@@ -34,17 +34,16 @@ export function resolveLiveDeviceSelection(
 
     const retained = liveDevices.find((device) =>
         device.serial === previousSelectedSerial &&
-        device.status === 'READY' &&
-        device.connectionType === 'USB'
+        device.status === 'READY'
     );
     const nextSerial = retained?.serial ?? liveDevices.find((device) =>
-        device.status === 'READY' && device.connectionType === 'USB'
+        device.status === 'READY'
     )?.serial ?? '';
 
     return {
         devices: liveDevices,
         selectedAndroidSerial: nextSerial,
         selectedDeviceIds: previousSelectedIds === undefined ? (nextSerial ? [nextSerial] : []) :
-            previousSelectedIds.filter(id => liveDevices.some(device => device.id === id && device.status === 'READY' && device.connectionType === 'USB')),
+            previousSelectedIds.filter(id => liveDevices.some(device => device.id === id && device.status === 'READY')),
     };
 }

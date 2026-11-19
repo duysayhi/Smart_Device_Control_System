@@ -4,11 +4,6 @@ import React from 'react';
 import { 
   X, 
   Terminal, 
-  CheckCircle2, 
-  AlertCircle, 
-  PlayCircle, 
-  Clock, 
-  Layers, 
   Smartphone,
   RotateCw
 } from 'lucide-react';
@@ -127,7 +122,7 @@ export const ExecutionDetailModal: React.FC<ExecutionDetailModalProps> = ({
                 <div key={dp.deviceId} className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800">{dp.deviceName}</span>
-                    <span className={cn("text-[11px] font-semibold", getStatusColor(dp.status as any))}>
+                    <span className={cn("text-[11px] font-semibold", getStatusColor(dp.status))}>
                       {dp.status} ({dp.currentStep}/{dp.totalSteps} bước)
                     </span>
                   </div>

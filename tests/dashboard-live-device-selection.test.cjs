@@ -26,7 +26,7 @@ test('real ADB devices replace demo defaults and preserve the selected USB devic
     assert.equal(result.devices[0].status, 'READY');
 });
 
-test('when no USB device is present, the selection falls back to empty and no stale demo IDs remain', () => {
+test('when no authorized device is present, the selection falls back to empty and no stale demo IDs remain', () => {
     const result = resolveLiveDeviceSelection([], 'dev-001');
 
     assert.deepEqual(result.selectedDeviceIds, []);

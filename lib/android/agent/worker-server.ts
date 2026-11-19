@@ -8,6 +8,8 @@ import { runtimeDirectory } from './runtime-storage';
 import { sharedReasoningScheduler } from './reasoning-scheduler';
 import type { WorkerAddress } from './runtime-storage';
 import { z } from 'zod';
+import { ollamaTimeoutMs } from './ollama-timeout';
+import { reasoningFetch } from '../../ai/provider';
 
 async function jsonBody(request: IncomingMessage) {
   const chunks: Buffer[] = []; let size = 0;
@@ -67,12 +69,10 @@ export async function startWorker(options: { directory?: string; adapter?: Runti
           options: z.object({ temperature: z.literal(0) }).strict(),
           messages: z.array(z.object({ role: z.enum(['system', 'user']), content: z.string().max(24000) }).strict()).min(1).max(2) }).strict().parse(await jsonBody(request));
         const cancel = new AbortController(); response.once('close', () => { if (!response.writableEnded) cancel.abort(); });
-        const base = new URL(process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434');
-        if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('Invalid Ollama URL.');
         const result = await sharedReasoningScheduler.run('action-plan-interpreter', async signal => {
-          const reply = await fetch(new URL('/api/chat', base), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+          const reply = await reasoningFetch(body, signal);
           return { status: reply.status, body: await reply.text() };
-        }, cancel.signal, Math.min(180000, Math.max(1000, Number(process.env.OLLAMA_TIMEOUT_MS ?? 180000))));
+        }, cancel.signal, ollamaTimeoutMs());
         response.writeHead(result.status).end(result.body); return;
       }
       if (request.url === '/tasks' && request.method === 'GET') {

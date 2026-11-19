@@ -5,6 +5,7 @@ import { asAndroidError, checkCancellation } from '@/lib/android/errors';
 import { ActionPlanSchema } from '@/lib/validators/action-plan.schema';
 import { ExecutionStepResult, ExecutionStreamEvent } from '@/types/execution';
 import { assessPlanPolicy } from '@/lib/android/security-policy';
+import { isLocalSameOrigin } from '@/lib/android/agent/request-origin';
 
 const ExecutionRequestSchema = z.object({
   deviceId: z.string().min(1).max(128),
@@ -12,6 +13,7 @@ const ExecutionRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isLocalSameOrigin(request)) return Response.json({ error: 'Origin không hợp lệ.' }, { status: 403 });
   const body = await request.json().catch(() => null);
   const parsed = ExecutionRequestSchema.safeParse(body);
 
@@ -37,12 +39,6 @@ export async function POST(request: Request) {
     return Response.json(
       { success: false, error: 'Không tìm thấy thiết bị Android được chọn.' },
       { status: 404 }
-    );
-  }
-  if (targetDevice.connectionType !== 'USB') {
-    return Response.json(
-      { success: false, error: 'Executor hiện chỉ hỗ trợ thiết bị Android kết nối USB.' },
-      { status: 400 }
     );
   }
   if (targetDevice.status !== 'device') {

@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "smart_device_control_system",
   "version": "0.1.0",
   "private": true,
@@ -8,7 +8,11 @@
     "agent:worker:stop": "node scripts/agent-worker.cjs --stop",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:voice": "node --test tests/voice-controller/*.test.ts",
+    "test:e2e": "node --test --test-concurrency=1 tests/e2e-real-protocol.test.cjs",
+    "voice:model": "node scripts/create-voice-model.mts",
+    "voice": "node scripts/voice-controller-cli.mts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

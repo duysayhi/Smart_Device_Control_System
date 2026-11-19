@@ -34,8 +34,20 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 }) => {
   const [inputText, setInputText] = React.useState('');
   const [feedbackMessage, setFeedbackMessage] = React.useState<string | null>(null);
+  const [remoteStarting, setRemoteStarting] = React.useState(false);
 
   if (!isOpen || !device) return null;
+
+  const openRemote = async () => {
+    setRemoteStarting(true); setFeedbackMessage(null);
+    try {
+      const response = await fetch(`/api/devices/${encodeURIComponent(device.serial)}/remote`, { method: 'POST' });
+      const payload = await response.json();
+      if (!response.ok || !payload.launched) throw new Error(payload.error || 'Không thể mở điều khiển.');
+      setFeedbackMessage(payload.message);
+    } catch (error) { setFeedbackMessage(error instanceof Error ? error.message : 'Không thể mở điều khiển.'); }
+    finally { setRemoteStarting(false); }
+  };
 
   const triggerControl = (actionName: string) => {
     setFeedbackMessage(`Đã gửi lệnh thủ công: ${actionName}`);
@@ -103,6 +115,11 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 
           {/* Right: Manual Control Toolbar & Device Diagnostics */}
           <div className="md:col-span-7 flex flex-col gap-5">
+            {device.isLive && device.platform === 'android' && <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs space-y-2">
+              <button type="button" onClick={() => void openRemote()} disabled={remoteStarting || device.status !== 'READY' || Boolean(task && !task.finishedAt)}
+                className="rounded-md bg-indigo-600 text-white px-3 py-2 disabled:opacity-50">{remoteStarting ? 'Đang mở…' : 'Mở màn hình điều khiển Android'}</button>
+              <p className="text-slate-600">Cửa sổ scrcpy mở trên máy chủ Windows, hỗ trợ chuột/bàn phím qua USB hoặc Wi-Fi. Đóng cửa sổ trước khi chạy Agent.</p>
+            </div>}
             {task && <div className="border-b border-slate-200 pb-3 text-xs space-y-2 break-words" aria-label="Agent thiết bị">
               <strong>{task.deviceId} · {task.status}</strong><p>{task.request}</p><p>{task.latest?.reason}</p>
               <p>{task.latest?.verifiedSubgoals ?? 0}/{task.latest?.totalSubgoals ?? 0} mục tiêu con</p>

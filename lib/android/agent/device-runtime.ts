@@ -78,7 +78,7 @@ export class DeviceRuntimeRegistry {
     if (this.activeBySerial.size + serials.length > 4) throw new Error('At most four device executions may be active.');
     for (const serial of serials) {
       if (this.activeBySerial.has(serial)) throw new Error('Device already has a scheduled execution: ' + serial);
-      if (!devices.some(d => d.serial === serial && d.status === 'device' && d.connectionType === 'USB')) throw new Error('Device must be an authorized USB Android: ' + serial);
+      if (!devices.some(d => d.serial === serial && d.status === 'device')) throw new Error('Device must be an authorized Android: ' + serial);
     }
     this.prune();
     const created = input.jobs.map(job => {
