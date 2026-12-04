@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), ts = require('typescript');
 const React = require('react'), { renderToStaticMarkup } = require('react-dom/server'), { createHash } = require('node:crypto');
+require.extensions['.css'] = () => {}; // CSS imports are bundler-only; SSR markup does not depend on them.
 for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (m, f) => {
   const original = m.require.bind(m); m.require = id => original(id.startsWith('@/') ? path.resolve(__dirname, '..', id.slice(2)) : id);
   m._compile(ts.transpileModule(fs.readFileSync(f, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true }, fileName: f }).outputText, f);

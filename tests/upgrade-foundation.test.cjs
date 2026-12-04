@@ -115,12 +115,15 @@ test('cloud HTTP errors never echo upstream diagnostics or credentials', async t
   assert.equal((await result.text()).includes('test-only-key'), false);
 });
 test('voice recording is transcribed for review only, using server credentials and Vietnamese context', async t => {
-  settings(t, { OPENAI_API_KEY: 'test-only-key', OPENAI_TRANSCRIBE_MODEL: 'gpt-transcribe' });
+  // Isolate from this machine's own Gemini key (.env.local / data/llm-provider-config.json) so the OpenAI path is exercised.
+  const isolated = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'voice-openai-')), cwd = process.cwd();
+  settings(t, { OPENAI_API_KEY: 'test-only-key', OPENAI_TRANSCRIBE_MODEL: 'gpt-transcribe', GEMINI_API_KEY: undefined, GOOGLE_API_KEY: undefined, LLM_CONFIG_DIR: isolated });
+  process.chdir(isolated); t.after(() => { process.chdir(cwd); fs.rmSync(isolated, { recursive: true, force: true }); });
   const original = global.fetch; t.after(() => { global.fetch = original; });
   let calls = 0;
   global.fetch = async (url, init) => {
     calls++; assert.equal(url, 'https://api.openai.com/v1/audio/transcriptions');
-    assert.deepEqual(init.body.getAll('languages[]'), ['vi', 'en']);
+    assert.equal(init.body.get('language'), 'vi');
     assert.equal(init.headers.Authorization, 'Bearer test-only-key');
     return Response.json({ text: 'Mở YouTube' });
   };

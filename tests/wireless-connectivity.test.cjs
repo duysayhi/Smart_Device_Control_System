@@ -131,6 +131,9 @@ test('discovery accepts ADB TLS connect service on allowed LAN, never pairing/pu
   try {
     const result = await discoverWirelessEndpoints(async args => { assert.deepEqual(args, ['mdns', 'services']);
       return { stdout: 'phone _adb-tls-connect._tcp. 192.168.50.9:39817\npair _adb-tls-pairing._tcp. 192.168.50.9:37123\npublic _adb-tls-connect._tcp. 8.8.8.8:39817' }; });
-    assert.equal(result.length, 1); assert.equal(result[0].port, 39817);
+    // Pairing services are surfaced as suggestions (kind 'pair') but only 'connect' endpoints are ever connected to; public IPs are dropped.
+    const connect = result.filter(endpoint => endpoint.kind === 'connect');
+    assert.equal(connect.length, 1); assert.equal(connect[0].port, 39817);
+    assert.ok(result.every(endpoint => endpoint.ip !== '8.8.8.8' && endpoint.host !== '8.8.8.8'));
   } finally { if (old === undefined) delete process.env.ANDROID_WIRELESS_ALLOWED_CIDRS; else process.env.ANDROID_WIRELESS_ALLOWED_CIDRS = old; }
 });

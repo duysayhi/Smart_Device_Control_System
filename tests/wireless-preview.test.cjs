@@ -4,10 +4,12 @@ require.extensions['.ts'] = (m, f) => m._compile(ts.transpileModule(fs.readFileS
 let reads = 0, screenshots = 0, trusted = true, changed = false;
 const serial = '192.168.50.9:5555', load = Module._load;
 Module._load = function (name, parent, main) {
-  if (name === '@/lib/android/adb') return { isValidAndroidSerial: () => true, runAdb: () => assert.fail('No real ADB in preview simulation'),
-    listAndroidDevices: async () => [{ serial, status: 'device', connectionType: 'Wi-Fi', identityVerified: true }] };
+  // Only the transport state probe may reach (simulated) ADB; anything else would be a real device command.
+  if (name === '@/lib/android/adb') return { isValidAndroidSerial: () => true,
+    runAdb: async args => { assert.deepEqual(args, ['-s', serial, 'get-state']); return { stdout: 'device', stderr: '' }; } };
+  if (name === '@/lib/rust-core/client') return { captureScreenshotViaRust: async () => null };
   if (name === '@/lib/android/screen-previews') return { androidPreview: async () => { screenshots++; return Buffer.from('PNG_SIMULATED'); } };
-  if (name === '@/lib/android/transport-identity') return { readTransportIdentity: async () => ({ physicalId: ++reads > 1 && changed ? 'replacement' : 'original' }) };
+  if (name === '@/lib/android/transport-identity') return { transportMode: value => value.includes(':') ? 'Wi-Fi' : 'USB', readTransportIdentity: async () => ({ physicalId: ++reads > 1 && changed ? 'replacement' : 'original' }) };
   if (name === '@/lib/android/wireless-store') return { wirelessIdentityAllowed: async () => trusted };
   return load.call(this, name.startsWith('@/') ? path.resolve(__dirname, '..', name.slice(2)) : name, parent, main);
 };

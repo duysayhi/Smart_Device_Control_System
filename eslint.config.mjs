@@ -13,7 +13,19 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "coverage/**",
+    // Local build copies, packaged output and runtime data (not source).
+    ".next-*/**",
+    "dist/**",
+    "output/**",
+    "data/**",
+    "rust-core/target/**",
+    "src-tauri/target/**",
+    "android-companion/**/build/**",
+    "android/**/build/**",
+    ".venv/**",
   ]),
+  // CommonJS scripts (desktop agent, workers, test helpers) load modules with require().
+  { files: ["**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
 ]);
 
 export default eslintConfig;

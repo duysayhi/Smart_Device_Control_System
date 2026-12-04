@@ -146,7 +146,8 @@ export function useFleetController() {
   const [surgeLabel, setSurgeLabel] = useState('');
   const prevConnectedCount = useRef(0);
   const activeSessionRef = useRef<string | null>(null);
-  activeSessionRef.current = activeSessionId;
+  // Keep the latest session for async callbacks without writing a ref during render.
+  useEffect(() => { activeSessionRef.current = activeSessionId; }, [activeSessionId]);
 
   const working = phase !== undefined;
 

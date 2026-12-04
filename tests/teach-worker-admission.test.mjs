@@ -20,6 +20,7 @@ function fixture({ rejected = false, mismatch = false, adminFeature=false, conti
       if (id === 'node:path') return path;
       if (id === 'node:child_process') return { spawn: () => assert.fail('Existing Worker must not spawn again') };
       if (id === './runtime-storage') return { runtimeDirectory: () => '/offline', androidRuntimeDigest: () => 'ANDROID_DIGEST', teachRuntimeDigest: () => 'TEACH_DIGEST' };
+      if (id === './ollama-timeout') return { ollamaTimeoutMs: () => 180000 }; // pure clamp of OLLAMA_TIMEOUT_MS, default 180 s
       if(id==='../../owner-auth/certificates')return {ownerAuthenticationRuntimeSha256:()=> 'OWNER_DIGEST'};
       assert.fail('Unexpected dependency: ' + id);
     },

@@ -2,6 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), Module = require('node:module');
 const ts = require('typescript'), React = require('react'), { renderToStaticMarkup } = require('react-dom/server');
 const root = path.resolve(__dirname, '..');
+require.extensions['.css'] = () => {}; // CSS imports are bundler-only; SSR markup does not depend on them.
 for (const extension of ['.ts', '.tsx']) require.extensions[extension] = (m, file) => {
   const original = m.require.bind(m); m.require = name => original(name.startsWith('@/') ? path.join(root, name.slice(2)) : name);
   m._compile(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true }, fileName: file }).outputText, file);
