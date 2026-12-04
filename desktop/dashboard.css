@@ -1,0 +1,235 @@
+.pc-studio-shell {
+  --pc-desktop-card-radius: 20px;
+  --pc-desktop-control-radius: 12px;
+}
+
+.pc-studio-shell .pc-studio-card,
+.pc-studio-shell .tac-panel,
+.pc-studio-shell .shadow-2xl.max-w-4xl {
+  border-radius: var(--pc-desktop-card-radius);
+}
+
+.pc-studio-shell .tac-panel::before,
+.pc-studio-shell .tac-panel::after {
+  display: none;
+}
+
+.pc-studio-shell .tac-cut {
+  clip-path: none;
+}
+
+.pc-studio-shell :is(button, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"]), .pc-studio-btn-primary, .pc-studio-btn-secondary):not(.rounded-full) {
+  border-radius: var(--pc-desktop-control-radius);
+}
+
+.pc-studio-shell .shadow-2xl.max-w-4xl fieldset {
+  border-radius: var(--pc-desktop-control-radius);
+}
+
+/* The signed-out Agent is a full-window welcome screen. */
+main.pc-studio-shell:has(> section.pc-studio-card) {
+  --pc-welcome-design: 1;
+  justify-items: start;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100dvh;
+  padding: clamp(2rem, 8vw, 8rem);
+  color: #f7f4ee;
+  background-color: #111a24;
+  background-image:
+    linear-gradient(90deg, #101721 0%, #101721ef 26%, #10172179 58%, #10172112 100%),
+    url("/images/hero-studio.jpg");
+  background-position: center, 67% center;
+  background-size: cover;
+}
+
+main.pc-studio-shell:has(> section.pc-studio-card)::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 91% 15%, #ffc88942 0, transparent 38%),
+    radial-gradient(ellipse at 68% 84%, #81c7ee2e 0, transparent 37%);
+  opacity: 0.72;
+  transition: opacity 260ms ease;
+}
+
+main.pc-studio-shell:has(> section.pc-studio-card a:hover)::before {
+  opacity: 1;
+}
+
+main.pc-studio-shell > section.pc-studio-card {
+  width: min(100%, 52rem);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  animation: pc-agent-auth-enter 360ms ease-out both;
+}
+
+main.pc-studio-shell > section.pc-studio-card::before {
+  display: block;
+  width: 4.5rem;
+  height: 3px;
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f9d392, #b77c46 78%, #b77c4600);
+  box-shadow: 0 0 24px #eebc7854;
+  content: "";
+}
+
+main.pc-studio-shell > section.pc-studio-card h1 {
+  max-width: 100%;
+  color: #fffdf7;
+  background: linear-gradient(104deg, #fffdf7 0%, #fff8eb 57%, #f7d8a5 79%, #dda66c 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  width: fit-content;
+  font-size: clamp(2.35rem, 4.8vw, 4.65rem);
+  line-height: 1.06;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+
+main.pc-studio-shell > section.pc-studio-card p {
+  max-width: 56ch;
+  color: #d0d8df;
+  font-size: clamp(1rem, 1.35vw, 1.15rem);
+  line-height: 1.6;
+}
+
+main.pc-studio-shell > section.pc-studio-card :is(a, button) {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1.55rem;
+  padding-inline: 1.4rem;
+  color: #1c2330;
+  background: linear-gradient(115deg, #ffecc9 1%, #edc486 100%);
+  border-color: #f4ddad;
+  box-shadow: none;
+  font-weight: 700;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+main.pc-studio-shell > section.pc-studio-card a::after {
+  content: "→";
+  font-size: 1.15em;
+  line-height: 1;
+  transition: transform 160ms ease;
+}
+
+main.pc-studio-shell > section.pc-studio-card a:hover::after {
+  transform: translateX(3px);
+}
+
+main.pc-studio-shell > section.pc-studio-card :is(a, button):hover {
+  background: #ffebc4;
+  transform: translateY(-2px);
+  box-shadow: 0 9px 24px #ffebc423;
+}
+
+/* Keep the form available when the Agent window is short or zoomed in. */
+main:has(.pc-login-form-glass) > div:last-child {
+  overflow-y: auto;
+  align-items: safe center;
+}
+
+.pc-login-form-glass {
+  --pc-login-design: 1;
+  color: #17212d;
+  padding: clamp(1.25rem, 2.7vw, 2rem);
+  border: 1px solid #fffaf0;
+  border-radius: 28px;
+  background: #fffaf3f5;
+  box-shadow: 0 30px 90px #07090e7a;
+  animation: pc-agent-auth-enter 340ms ease-out both;
+}
+
+.pc-login-form-glass h1 {
+  color: #17212d;
+  font-size: clamp(1.55rem, 2.55vw, 2.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+}
+
+.pc-login-form-glass .pc-login-input {
+  border: 1px solid #d7dce0;
+  background: #fff;
+  transition: border-color 140ms, box-shadow 140ms;
+}
+
+.pc-login-form-glass .pc-login-input:focus-within {
+  border-color: #527889;
+  box-shadow: 0 0 0 3px #52788930;
+}
+
+.pc-login-form-glass .pc-studio-btn-primary {
+  min-height: 44px;
+  color: #fff;
+  background: #243f50;
+  border-color: #243f50;
+  box-shadow: none;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.pc-login-form-glass .pc-studio-btn-primary:hover:not(:disabled) {
+  background: #34576a;
+  transform: translateY(-1px);
+  box-shadow: 0 7px 18px #243f5029;
+}
+
+.pc-login-form-glass :is(a, button):focus-visible,
+main.pc-studio-shell > section.pc-studio-card :is(a, button):focus-visible {
+  outline: 2px solid #5b97b1;
+  outline-offset: 3px;
+}
+
+@media (max-width: 800px) {
+  main.pc-studio-shell:has(> section.pc-studio-card) {
+    padding: 1.25rem;
+    background-position: center, 58% center;
+  }
+
+  main.pc-studio-shell > section.pc-studio-card {
+    width: min(100%, 37rem);
+  }
+}
+
+@keyframes pc-agent-auth-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.pc-studio-shell:has(> section.pc-studio-card)::before,
+  main.pc-studio-shell > section.pc-studio-card a::after {
+    transform: none !important;
+    transition: none;
+  }
+
+  main.pc-studio-shell > section.pc-studio-card,
+  .pc-login-form-glass {
+    animation: none;
+  }
+
+  main.pc-studio-shell > section.pc-studio-card :is(a, button),
+  .pc-login-form-glass .pc-studio-btn-primary {
+    transform: none !important;
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  main.pc-studio-shell > section.pc-studio-card h1 {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}

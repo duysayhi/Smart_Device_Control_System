@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant P0 as API fleet
+  participant P1 as Executor
+  participant P2 as Android A
+  participant P3 as iPhone B
+  P0->>P1: Kế hoạch có phạm vi
+  P1->>P2: ADB action
+  P1->>P3: WDA action
+  P2-->>P1: Kết quả A
+  P3-->>P1: Kết quả B
+  P1-->>P0: Kết quả độc lập

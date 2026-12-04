@@ -1,35 +1,250 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @source "../components";
 @source "../app";
 
 :root {
-  --background: #F8FAFC;
-  --foreground: #1E293B;
-  --card: #FFFFFF;
-  --card-foreground: #1E293B;
-  --popover: #FFFFFF;
-  --popover-foreground: #1E293B;
-  --primary: #4F46E5;
-  --primary-foreground: #FFFFFF;
-  --secondary: #6366F1;
-  --secondary-foreground: #FFFFFF;
-  --muted: #F1F5F9;
-  --muted-foreground: #475569;
-  --accent: #F1F5F9;
-  --accent-foreground: #1E293B;
-  --destructive: #EF4444;
-  --destructive-foreground: #FFFFFF;
-  --border: #E2E8F0;
-  --input: #E2E8F0;
-  --ring: #4F46E5;
-  --radius: 0.75rem;
+  --background: #fafafa;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --primary: #09090b;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --border: #e4e4e7;
+  --ring: #09090b;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #fafafa;
+  color: #09090b;
+  font-family: var(--font-sans-vi), "Segoe UI", system-ui, sans-serif;
   overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display-vi), var(--font-sans-vi), sans-serif;
+  letter-spacing: 0.01em;
+}
+
+code, pre, .font-mono {
+  font-family: var(--font-mono-vi), ui-monospace, Consolas, monospace;
+}
+
+/* =====================================================================
+   MONOCHROME SWISS ARCHITECTURAL THEME — Crisp White & Deep Black
+   ===================================================================== */
+.arcade-app,
+.command-room-app {
+  font-family: var(--font-sans-vi), "Segoe UI", system-ui, sans-serif;
+  background: #fafafa;
+  color: #09090b;
+}
+
+.arcade-stars {
+  background-image:
+    linear-gradient(rgba(9, 9, 11, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(9, 9, 11, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.9;
+}
+
+/* Crisp Architectural Panel with Subtle Black Corner Accents */
+.tac-panel {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(9, 9, 11, 0.04);
+  color: #09090b;
+}
+
+.tac-panel::before,
+.tac-panel::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+}
+
+.tac-panel::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid #09090b;
+  border-left: 2px solid #09090b;
+}
+
+.tac-panel::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid #09090b;
+  border-right: 2px solid #09090b;
+}
+
+.tac-cut {
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+
+.tac-btn {
+  border-radius: 2px;
+  font-family: var(--font-display-vi), sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.tac-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Sidebar — Clean White Rail */
+.arcade-app > aside {
+  background: #ffffff;
+  border-right: 1px solid #e4e4e7;
+  color: #09090b;
+}
+
+.arcade-app > aside nav button {
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: 2px;
+  color: #52525b;
+  font-family: var(--font-display-vi), sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.arcade-app > aside nav button:hover {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+.arcade-app > aside nav button[aria-current="page"] {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+  border-left: 3px solid #09090b;
+  color: #09090b;
+}
+
+.arcade-app > aside nav button[aria-current="page"] svg {
+  color: #09090b;
+}
+
+.arcade-logo {
+  border-radius: 2px;
+  background: #09090b;
+  color: #ffffff;
+  border: 1px solid #09090b;
+}
+
+/* Header */
+.arcade-app > div > header {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #e4e4e7;
+  backdrop-filter: blur(12px);
+  color: #09090b;
+}
+
+/* Sub-panels inside main & stage */
+.arcade-app main :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]),
+.arcade-app section :is(input, textarea, select):not([type="checkbox"]):not([type="radio"]) {
+  background: #ffffff;
+  color: #09090b;
+  border: 1px solid #d4d4d8;
+  border-radius: 2px;
+}
+
+.arcade-app main :is(input, textarea, select)::placeholder,
+.arcade-app section :is(input, textarea, select)::placeholder {
+  color: #a1a1aa;
+}
+
+.arcade-app button:focus-visible,
+.arcade-app :is(input, textarea, select):focus-visible {
+  outline: 2px solid #09090b;
+  outline-offset: 2px;
+}
+
+/* Primary Solid Black Action Button */
+.fleet-primary {
+  background: #09090b;
+  border: 1px solid #09090b;
+  color: #ffffff;
+  border-radius: 2px;
+  font-family: var(--font-display-vi), sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fleet-primary:hover:not(:disabled) {
+  background: #27272a;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.settings-grid > :first-child,
+.settings-grid > :last-child {
+  grid-column: 1 / -1;
+}
+
+.workflow-panel {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.75fr) minmax(0, 1.25fr);
+  gap: 20px;
+  padding: 18px;
+  align-items: start;
+}
+
+.workflow-intro h3 {
+  color: #09090b;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.workflow-intro p:last-child {
+  color: #52525b;
+  line-height: 1.55;
+  font-size: 0.875rem;
+}
+
+.workflow-panel fieldset {
+  min-width: 0;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.workflow-panel fieldset label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #18181b;
+}
+
+.workflow-panel fieldset button {
+  width: fit-content;
+}
+
+@media (max-width: 900px) {
+  .settings-grid,
+  .workflow-panel {
+    grid-template-columns: 1fr;
+  }
+  .settings-grid > * {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Custom Scrollbars */
@@ -39,42 +254,148 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: #d4d4d8;
+  border-radius: 1px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #71717a;
 }
 
-/* Animations */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
+@keyframes commandRise {
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+.command-rise {
+  animation: commandRise 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes spinSlow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@media (prefers-reduced-motion: reduce) {
+  .command-rise {
+    animation: none !important;
+  }
 }
 
-.animate-fade-in {
-  animation: fadeIn 0.25s ease-out forwards;
+/* =====================================================================
+   PHONE COMMANDER STUDIO 2.0 — INTRO, BRIGHT WORKSTATION & LOGIN EFFECTS
+   ===================================================================== */
+@keyframes pcDrawPhone {
+  0% { stroke-dashoffset: 240; opacity: 0.2; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes pcTapRipple {
+  0% { transform: scale(0.3); opacity: 0.9; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes pcWordReveal {
+  0% { opacity: 0; transform: translateY(14px); letter-spacing: 0.14em; }
+  100% { opacity: 1; transform: translateY(0); letter-spacing: -0.02em; }
+}
+.pc-intro-phone-path {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+}
+.pc-intro-play .pc-intro-phone-path {
+  animation: pcDrawPhone 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pc-intro-play .pc-intro-tap-dot {
+  animation: pcTapRipple 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.62s forwards;
+}
+.pc-intro-play .pc-intro-wordmark {
+  animation: pcWordReveal 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.52s both;
 }
 
-.animate-scale-in {
-  animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+@keyframes pcBgBreathe {
+  0%, 100% { transform: scale(1.06) translate3d(0, 0, 0); }
+  50% { transform: scale(1.12) translate3d(-1.4%, -1%, 0); }
+}
+.pc-login-photo-layer {
+  background-image: url('/images/login-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  animation: pcBgBreathe 22s ease-in-out infinite;
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.pc-login-form-glass {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(26px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow:
+    0 32px 80px rgba(0, 0, 0, 0.42),
+    0 10px 28px rgba(0, 0, 0, 0.22),
+    inset 0 1px 0 #ffffff;
+}
+.pc-login-input {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.pc-login-input:focus {
+  outline: none;
+  border-color: #0f172a;
+  box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.06);
 }
 
-.animate-spin-slow {
-  animation: spinSlow 3s linear infinite;
+/* Bright Ceramic Studio Workstation Surfaces & Tactile Buttons */
+.pc-studio-shell {
+  background: radial-gradient(960px circle at 50% 0%, #ffffff 0%, #f1f4f9 55%, #e8edf5 100%);
+  color: #0f172a;
+  font-family: var(--font-sans-vi), "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+}
+.pc-studio-card {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 10px 30px rgba(15, 23, 42, 0.05);
+}
+.pc-studio-btn-primary {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid #0f172a;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 6px rgba(15, 23, 42, 0.2),
+    0 8px 18px rgba(15, 23, 42, 0.12);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms ease;
+}
+.pc-studio-btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 10px rgba(15, 23, 42, 0.24),
+    0 12px 24px rgba(15, 23, 42, 0.16);
+}
+.pc-studio-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pc-studio-btn-secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  color: #0f172a;
+  font-weight: 500;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 4px 10px rgba(15, 23, 42, 0.04);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms ease, box-shadow 160ms ease;
+}
+.pc-studio-btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(15, 23, 42, 0.24);
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 12px rgba(15, 23, 42, 0.08);
+}
+.pc-studio-btn-secondary:active:not(:disabled) {
+  transform: translateY(1px);
 }

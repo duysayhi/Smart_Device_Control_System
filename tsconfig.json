@@ -37,10 +37,30 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-teach-acceptance/types/**/*.ts",
-    ".next-teach-acceptance/dev/types/**/*.ts"
+    ".next-teach-acceptance/dev/types/**/*.ts",
+    ".next-remote-demo/types/**/*.ts",
+    ".next-remote-demo/dev/types/**/*.ts",
+    ".next-desktop/types/**/*.ts",
+    ".next-desktop/dev/types/**/*.ts",
+    ".next-agent/types/**/*.ts",
+    ".next-agent/dev/types/**/*.ts",
+    ".next-studio/types/**/*.ts",
+    ".next-studio/dev/types/**/*.ts",
+    ".next-prod/types/**/*.ts",
+    ".next-prod/dev/types/**/*.ts",
+    ".next-live/types/**/*.ts",
+    ".next-live/dev/types/**/*.ts",
+    ".next-ram/types/**/*.ts",
+    ".next-ram/dev/types/**/*.ts",
+    ".next-wp/types/**/*.ts",
+    ".next-wp/dev/types/**/*.ts",
+    ".next-pc/types/**/*.ts",
+    ".next-pc/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
+    "dist",
+    "output",
     "coverage"
   ]
 }

@@ -1,26 +1,13 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
 
-const geistSans = localFont({
-  src: "./fonts/Geist[wght].woff2",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-  style: "normal",
-  display: "swap",
-});
-
-const geistMono = localFont({
-  src: "./fonts/GeistMono[wght].woff2",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-  style: "normal",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Phone Commander - Hệ thống điều khiển nhiều điện thoại bằng AI",
-  description: "Dashboard điều khiển đồng thời nhiều thiết bị Android & iOS qua ngôn ngữ tự nhiên",
+  title: "Phone Commander — Trung Tâm Điều Phối Thiết Bị AI",
+  description: "Hệ thống điều phối và điều khiển đồng thời nhiều thiết bị Android & iOS bằng AI",
+  // Installable operator app (Agent + console). /remote overrides this with the customer app.
+  manifest: "/agent-manifest",
+  appleWebApp: { capable: true, title: "PC Agent", statusBarStyle: "black-translucent" },
+  icons: { apple: "/remote/app-icon?size=192" },
 };
 
 export default function RootLayout({
@@ -29,11 +16,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="vi"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#F8FAFC] text-[#1E293B]">
+    <html lang="vi" className="h-full antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="min-h-full flex flex-col bg-[#05070b] text-slate-100">
         {children}
       </body>
     </html>

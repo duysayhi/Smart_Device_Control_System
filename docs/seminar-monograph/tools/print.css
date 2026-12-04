@@ -1,0 +1,74 @@
+@page {
+  size: A4;
+  margin: 18mm 17mm 18mm;
+  @top-right { content: 'PHONE COMMANDER • CHUYÊN KHẢO SEMINAR'; font: 7pt 'Segoe UI'; color: #565656; }
+  @bottom-center { content: counter(page); font: 8.5pt 'Segoe UI'; }
+}
+@page :first { @top-right { content: none; } @bottom-center { content: none; } }
+:root { color: #161616; font: 13pt/1.42 'Times New Roman', 'Noto Serif', Georgia, serif; }
+body { max-width: 182mm; margin: 0 auto; }
+p { margin: .55em 0 .72em; orphans: 3; widows: 3; }
+h1,h2,h3,h4 { font-family: 'Times New Roman', 'Noto Serif', serif; line-height: 1.22; break-after: avoid; }
+h1 { margin: .15em 0 .75em; font-size: 24pt; font-weight: 700; }
+h2 { font-size: 15pt; margin: 1.25em 0 .42em; }
+h3 { font-size: 12pt; margin: .95em 0 .32em; }
+h4 { font-size: 10.5pt; }
+a { color: inherit; text-decoration: underline; text-underline-offset: .13em; }
+.cover { min-height: 244mm; display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid #111; padding-top: 12mm; }
+.cover .institution, .cover-foot, .cover-main { margin: 0; }
+.cover h1 { font-size: 46pt; margin: .18em 0; }
+.subtitle { font: 21pt/1.2 'Segoe UI', sans-serif; max-width: 145mm; }
+.en-title { font-size: 12pt; font-style: italic; }
+.kicker, .institution, .cover-foot { font: 10pt/1.5 'Segoe UI', sans-serif; font-weight: 600; }
+.kicker { letter-spacing: .055em; }
+.cover-foot { border-top: 1px solid #555; padding-top: 6mm; }
+.front, .chapter { break-before: page; }
+li { margin: .23em 0; }
+ul, ol { padding-left: 1.45em; }
+table { width: 100%; border-collapse: collapse; margin: .35em 0 1.1em; font-size: 9.8pt; line-height: 1.37; }
+th { background: #edeeee; text-align: left; }
+th,td { border-bottom: 1px solid #bdbdbd; padding: .32em .42em; vertical-align: top; overflow-wrap: anywhere; }
+th:first-child,td:first-child { min-width: 2.65em; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+.tablecap { margin-bottom: 0; font-weight: 700; break-after: avoid; }
+figure { margin: 1.1em 0; break-inside: avoid; }
+figure svg { display: block; width: 100%; max-height: 133mm; }
+figcaption { text-align: center; font-size: 10pt; margin-top: .4em; }
+blockquote { border-left: 2px solid #555; padding-left: .75em; margin: .9em 0; }
+code { font: .91em 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace; overflow-wrap: anywhere; }
+pre { background: #f5f5f5; border-left: 2px solid #969696; padding: .5em .6em; line-height: 1.36;
+      font: 8.25pt/1.46 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre code { font: inherit; }
+.equation { text-align: center; break-inside: avoid; margin: .8em 0; }
+math { font-family: 'Cambria Math', 'STIX Two Math', serif; font-size: 11.5pt; }
+.toc-list { list-style: none; padding: 0; margin: 0; }
+.toc-list li { margin: 0; break-inside: avoid; font-size: 10.5pt; line-height: 1.2; }
+.toc-list a { display: flex; align-items: baseline; gap: 2mm; text-decoration: none; }
+.toc-list .toc-chapter { font-weight: bold; margin-top: .37em; break-after: avoid; }
+.toc-section { padding-left: 6mm; }
+.toc-leader { flex: auto; min-width: 3mm; border-bottom: 1px dotted #666; }
+.toc-page { flex: 0 0 8mm; text-align: right; font-variant-numeric: tabular-nums; }
+.front:has(.toc-list) > ol { font-size: 10.5pt; line-height: 1.18; }
+.front:has(.toc-list) > ol li { margin: .15em 0; break-inside: avoid; }
+.front:has(.toc-list) > ol a { text-decoration: none; }
+.study-sheet { break-before: page; }
+.study-sheet[data-continue] { break-before: auto; }
+.study-sheet > h2 { font-size: 16pt; margin: .35em 0 .42em; }
+.study-sheet > h3 { font-size: 15pt; margin: .35em 0 .68em; }
+.study-sheet > h2 + h3 { font-size: 13pt; }
+.study-sheet p { margin: .55em 0 .74em; }
+.study-sheet table { font-size: 11.5pt; line-height: 1.47; }
+.study-sheet th, .study-sheet td { padding: .46em .6em; }
+.study-sheet td { overflow-wrap: anywhere; }
+.study-sheet figure { margin: 1em 0 .85em; }
+.study-sheet svg { width: 100%; max-height: 104mm; }
+.study-sheet[id$='-trace'] { line-height: 1.27; }
+.study-sheet[id$='-trace'] p { margin: .36em 0 .5em; }
+.study-sheet[id$='-trace'] table { line-height: 1.22; margin-bottom: .6em; }
+.study-sheet[id$='-trace'] th, .study-sheet[id$='-trace'] td { padding: .25em .5em; }
+.study-sheet[id$='-trace'] table:first-of-type th:first-child { width: 55%; }
+.study-sheet[id$='-trace'] table:first-of-type th:last-child { width: 12%; }
+.study-sheet[id$='-trace'] figure { max-width: 94%; margin: .65em auto; }
+.ui-evidence img { display: block; max-width: 100%; max-height: 126mm; margin: 0 auto; object-fit: contain; }
+@media screen { body { padding: 16mm 13mm; } .cover { min-height: 210mm; } }

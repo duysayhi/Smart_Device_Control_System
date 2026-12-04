@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant P0 as Giao diện
+  participant P1 as API local
+  participant P2 as WebDriverAgent
+  participant P3 as XCTest
+  P0->>P1: Chọn cổng đã đăng ký
+  P1->>P2: Đọc status / session
+  P2->>P3: Đọc trạng thái
+  P3-->>P2: Kích thước / ảnh
+  P2-->>P1: Payload ảnh và phiên
+  P0->>P1: Tap / swipe chuẩn hóa
+  P1->>P2: Gọi endpoint phiên
+  P2->>P3: Thao tác

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SYSTEM_PROMPT } from '../lib/voice-controller/voice-intent-parser.ts';
 
-const base = process.env.VOICE_BASE_MODEL ?? 'qwen2.5:3b';
+const base = process.env.VOICE_BASE_MODEL ?? 'qwen2.5:1.5b-instruct';
 const name = process.env.VOICE_OLLAMA_MODEL ?? 'phone-commander-voice';
 const modelfile = path.join(process.cwd(), 'ollama', 'Modelfile.voice');
 

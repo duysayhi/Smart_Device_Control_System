@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant P0 as Chủ Android
+  participant P1 as Companion
+  participant P2 as Remote API
+  participant P3 as Người hỗ trợ
+  P0->>P1: Nhập mã ghép
+  P1->>P2: Ghép bằng credential phiên
+  P3->>P2: Mở yêu cầu hỗ trợ
+  P1->>P2: Đọc trạng thái đã ghép
+  P0->>P1: Chấp thuận hoặc từ chối
+  P1->>P2: Cập nhật quyết định
+  P2-->>P3: Trạng thái phiên
+  P0->>P1: Kết thúc phiên

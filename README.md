@@ -10,6 +10,8 @@ USB/Wi-Fi hybrid connectivity: [Setup, security, reconnect and acceptance](docs/
 
 Goal Agent state-aware navigation: [Behavior, verification and acceptance](docs/state-aware-navigation.md).
 
+AI điều phối nhiều Android/iPhone: [Luồng sử dụng, giới hạn và nền tảng nghiên cứu](docs/ai-fleet-control.md).
+
 Agent V2 owner-authorized, non-destructive testing: [Setup, scope and real-device acceptance](docs/owner-authorized-test-mode.md).
 
 - [1. Các thành phần cần tải](#1-các-thành-phần-cần-tải)
@@ -34,7 +36,7 @@ API không phải phần mềm cần tải riêng. Cài và chạy các thành p
 | Node.js và npm | Cài thư viện, chạy Next.js | [Node.js chính thức](https://nodejs.org/en/download) |
 | Android SDK Platform-Tools | Cung cấp `adb` để kết nối và điều khiển Android | [Platform-Tools chính thức](https://developer.android.com/tools/releases/platform-tools) |
 | Ollama | Chạy model và API AI local | [Ollama cho Windows](https://ollama.com/download/windows) |
-| `qwen2.5:7b-instruct` | Model nền trong `ollama/Modelfile` | [Model trên Ollama](https://ollama.com/library/qwen2.5:7b-instruct) |
+| `qwen2.5:1.5b-instruct` | Model nền nhẹ cho máy 8 GB RAM trong `ollama/Modelfile` | [Model trên Ollama](https://ollama.com/library/qwen2.5:1.5b-instruct) |
 | ADB Keyboard | Nhập tiếng Việt, Unicode trên điện thoại | [Dự án ADB Keyboard](https://github.com/senzhk/ADBKeyBoard) |
 | Appium + UiAutomator2 | Quan sát UI native và thực thi theo điều kiện | [Appium chính thức](https://appium.io/docs/en/latest/quickstart/install/) |
 
@@ -191,7 +193,7 @@ Nếu cổng `11434` đã được dùng, kiểm tra API trước: có thể Oll
 Tại thư mục gốc dự án:
 
 ```powershell
-ollama pull qwen2.5:7b-instruct
+ollama pull qwen2.5:1.5b-instruct
 ollama create phone-commander -f .\ollama\Modelfile
 ollama list
 ```

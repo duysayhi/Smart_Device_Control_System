@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       return Response.json({ success: false, error: 'ANDROID_EXECUTOR_BACKEND must be appium or adb.' }, { status: 500 });
     }
     const dynamicUi = backend === 'appium';
-    if (settings.provider !== 'openai') {
+    if (settings.provider === 'local' || settings.provider === 'hybrid') {
       const local = simpleLocalPlan(input.data.prompt);
       if (local) {
         const plan = ActionPlanSchema.parse(local);
@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       }
     }
     if (settings.provider !== 'local' && !settings.cloudConfigured) return Response.json({ success: false,
-      error: 'Lệnh này cần cloud AI. Thêm OPENAI_API_KEY vào cấu hình server, hoặc chọn AI_PROVIDER=local để dùng Ollama.' }, { status: 503 });
+      error: `Chưa cấu hình ${settings.provider === 'gemini' ? 'GEMINI_API_KEY' : 'OPENAI_API_KEY'} trên máy chủ.` }, { status: 503 });
     const timeoutMs = Number(process.env.OLLAMA_TIMEOUT_MS ?? 180000);
 
     // 2. Gọi Ollama

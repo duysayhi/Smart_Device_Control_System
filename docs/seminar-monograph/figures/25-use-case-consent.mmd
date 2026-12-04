@@ -1,0 +1,17 @@
+flowchart LR
+  P0["Người hỗ trợ"]
+  P1["Chủ thiết bị"]
+  subgraph System["Phone Commander"]
+    U0(["Ghép thiết bị"])
+    U1(["Yêu cầu phiên"])
+    U2(["Chấp thuận từ điện thoại"])
+    U3(["Xem trạng thái phiên"])
+    U4(["Thu hồi quyền"])
+  end
+  P0 --- U0
+  P0 --- U1
+  P0 --- U3
+  P1 --- U0
+  P1 --- U2
+  P1 --- U3
+  P1 --- U4

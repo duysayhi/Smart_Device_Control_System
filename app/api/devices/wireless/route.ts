@@ -1,13 +1,18 @@
 import { runAdb } from '@/lib/android/adb';
 import { WirelessRequest, wirelessOperation } from '@/lib/android/wireless';
 import { isLocalSameOrigin } from '@/lib/android/agent/request-origin';
-import { manageWireless, WirelessCommand, wirelessSnapshot } from '@/lib/android/wireless-manager';
+import { discoverWirelessEndpoints, manageWireless, WirelessCommand, wirelessSnapshot } from '@/lib/android/wireless-manager';
 
 const rate = globalThis as typeof globalThis & { wirelessRequests?: number[] };
 
 export async function GET(request: Request) {
   if (!isLocalSameOrigin(request)) return Response.json({ error: 'Invalid local origin.' }, { status: 403 });
-  try { return Response.json({ success: true, ...await wirelessSnapshot() }, { headers: { 'Cache-Control': 'no-store' } }); }
+  try {
+    const result = new URL(request.url).searchParams.get('discover') === '1'
+      ? { discovered: await discoverWirelessEndpoints() }
+      : await wirelessSnapshot();
+    return Response.json({ success: true, ...result }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   catch (error) { return Response.json({ success: false, error: error instanceof Error ? error.message : 'Cannot read wireless connections.' }, { status: 503 }); }
 }
 

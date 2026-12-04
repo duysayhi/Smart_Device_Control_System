@@ -1,0 +1,583 @@
+[
+  [
+    "pomdp",
+    "Vòng quan sát và quyết định",
+    "Ảnh và cây là hai phép đo của cùng trạng thái đang thay đổi.",
+    [
+      "Mục tiêu và phạm vi",
+      "Quan sát cây và ảnh",
+      "Belief và chính sách",
+      "Gác cổng hành động",
+      "Hậu điều kiện"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        1
+      ]
+    ]
+  ],
+  [
+    "literature",
+    "AndroidWorld · tỷ lệ thành công",
+    "Cùng phép đo trên AndroidWorld, lấy từ hai bài báo [3], [9].",
+    [
+      [
+        "M3A Gemini 1.5 Pro · a11y",
+        19.4
+      ],
+      [
+        "M3A GPT-4 Turbo · a11y",
+        30.6
+      ],
+      [
+        "UI-TARS · AndroidWorld",
+        46.6
+      ],
+      [
+        "Người · thiết lập AndroidWorld",
+        80
+      ]
+    ]
+  ],
+  [
+    "architecture",
+    "Phân rã năm tầng",
+    "Các adapter cục bộ kết thúc ở hệ điều hành. Đường relay tách riêng.",
+    [
+      "Giao diện · Dashboard và Owner",
+      "API · phiên và schema",
+      "Não AI · kế hoạch và phục hồi",
+      "Rust / Node · lệnh được phép",
+      "Thiết bị · ADB, WDA, Companion"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "xml",
+    "Quan sát XML và nhãn",
+    "Tình trạng nguồn là một phần của quan sát, kể cả khi XML vắng mặt.",
+    [
+      "Thu cây UI",
+      "Kiểm tra nguồn và bounds",
+      "Giữ ID / text / mô tả",
+      "Chấm khớp nhãn",
+      "Định vị hoặc đổi kênh"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "recovery",
+    "Phục hồi thích ứng có ngân sách",
+    "Ảnh JPEG gửi có điều kiện dựa trên khả năng model và chất lượng cây.",
+    [
+      "Quan sát foreground",
+      "XML đủ dùng?",
+      "Gọi model với cây",
+      "Gọi Vision nếu có",
+      "Xác thực và thử bước",
+      "Quan sát lại / dừng"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        0
+      ]
+    ]
+  ],
+  [
+    "provider",
+    "Chọn nhà cung cấp và năng lực",
+    "Cấu hình đã che khóa ở giao diện, adapter cụ thể được chọn trên server.",
+    [
+      "Cấu hình BYOK",
+      "Allowlist endpoint",
+      "Năng lực model",
+      "Adapter tạo yêu cầu",
+      "Parser và schema"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "fleet",
+    "Điều phối theo từng thiết bị",
+    "Tiến độ và terminal state được ghi theo từng đích.",
+    [
+      "Kế hoạch có phạm vi",
+      "ADB · thiết bị A",
+      "WDA · thiết bị B",
+      "ADB · thiết bị C",
+      "Tập kết quả"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "rust",
+    "Hàng đợi và slot điều khiển Rust",
+    "Định danh, quyền và validation được kiểm tra trước thao tác.",
+    [
+      "Origin và token",
+      "Kiểm tra schema",
+      "Semaphore · chờ slot",
+      "ADB · tiến trình con",
+      "Nhả slot và trả kết quả"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "coordinates",
+    "Tọa độ object-contain",
+    "Chỉ diện tích ảnh tham gia ánh xạ normalized sang màn hình.",
+    [
+      "Viewport của ảnh",
+      "Tỷ lệ contain",
+      "Rect hiển thị thật",
+      "Chuột trong rect",
+      "Chuẩn hóa / ánh xạ pixel"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "wda",
+    "Phiên điều khiển WDA",
+    "Kết nối qua cổng cục bộ có sẵn, gắn chặt với phiên WDA.",
+    [
+      "Web chọn cổng",
+      "Bridge loopback",
+      "WDA status / session",
+      "Screen size / screenshot",
+      "Tap / drag / keys"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "companion",
+    "Vòng đời phiên Companion",
+    "Cổng phân phối lệnh là phần còn thiếu trong Companion hiện tại.",
+    [
+      "Ghép bằng mã",
+      "Mở yêu cầu phiên",
+      "Chủ thiết bị chấp thuận",
+      "Phiên được chấp thuận",
+      "Kết thúc hoặc hết hạn"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "sse",
+    "Tiến độ lên giao diện",
+    "Luồng sự kiện nhiều thiết bị theo từng subscription.",
+    [
+      "Client gửi goal",
+      "API trả stream SSE",
+      "Sự kiện tiến độ",
+      "Tổng hợp theo thiết bị",
+      "Done / lỗi / abort"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "erd",
+    "Quan hệ lưu trữ ứng dụng",
+    "Các cụm minh họa quan hệ sở hữu; DDL đầy đủ ở phụ lục SQL.",
+    [
+      "Tài khoản",
+      "Phiên đăng nhập",
+      "Passkey",
+      "Đội thiết bị đã lưu",
+      "Lịch sử và bộ nhớ"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        0,
+        4
+      ]
+    ]
+  ],
+  [
+    "threat",
+    "Các biên tin cậy",
+    "Mỗi cạnh cần kiểm tra riêng nguồn, danh tính, phạm vi hoặc năng lực.",
+    [
+      "Trình duyệt public",
+      "SaaS / database",
+      "Bridge trên PC",
+      "Điện thoại đã ghép",
+      "Nhà cung cấp model"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        1,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  ],
+  [
+    "latency",
+    "Phép đo fixture sáu thiết bị",
+    "Đơn vị ms. Tổng thời gian thiết bị là đại lượng đối chiếu.",
+    [
+      [
+        "Thời gian tường",
+        439
+      ],
+      [
+        "Thiết bị chậm nhất",
+        438
+      ],
+      [
+        "Tổng thời gian theo thiết bị",
+        2301
+      ]
+    ]
+  ],
+  [
+    "taxonomy",
+    "Phân loại lỗi theo tầng phát hiện",
+    "Phân loại theo chứng cứ đầu tiên, ghi thêm lỗi dây chuyền.",
+    [
+      "E1 yêu cầu · E2 quan sát",
+      "E3 grounding · E4 quyết định",
+      "E5 truyền tải · E6 thực thi",
+      "E7 policy · E8 bằng chứng",
+      "Log và hậu điều kiện"
+    ],
+    [
+      [
+        0,
+        4
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  [
+    "roadmap",
+    "Lộ trình nghiên cứu 16 tuần",
+    "Các mốc dưới đây là mục tiêu có điều kiện nghiệm thu.",
+    [
+      "Tuần 01–04 · an toàn và telemetry",
+      "Tuần 05–08 · transport thực",
+      "Tuần 09–12 · corpus và ablation",
+      "Tuần 13–16 · pilot và tái lập"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  ],
+  [
+    "screenspot",
+    "ScreenSpot · độ chính xác định vị",
+    "Đối chiếu do nhóm UGround công bố [6]. Cùng tập ScreenSpot.",
+    [
+      [
+        "SeeClick",
+        53.4
+      ],
+      [
+        "UGround",
+        73.3
+      ]
+    ]
+  ],
+  [
+    "measurement",
+    "Từ test fixture đến dữ liệu thiết bị",
+    "Mỗi tầng trả lời một câu hỏi thực nghiệm khác nhau.",
+    [
+      "Unit · schema và quyết định",
+      "Fixture · RPC và trạng thái",
+      "Thiết bị thật · hậu điều kiện",
+      "Đối chứng · thiết kế crossover"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  ],
+  [
+    "bridge",
+    "Định tuyến lỗi và dự phòng",
+    "Timeout sau khi có thể gửi lệnh đi cần kiểm tra hậu điều kiện trước.",
+    [
+      "Gửi qua Rust",
+      "Chưa kết nối · có thể fallback",
+      "Đã nhận kết quả · trả về",
+      "Kết quả bất định · đối soát"
+    ],
+    [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        3
+      ]
+    ]
+  ]
+]

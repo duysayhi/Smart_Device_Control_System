@@ -1,0 +1,17 @@
+[package]
+name = "phone-commander-core"
+version = "0.1.0"
+edition = "2021"
+description = "High-performance multi-threaded Rust ADB Fleet Engine for Phone Commander"
+
+[dependencies]
+axum = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

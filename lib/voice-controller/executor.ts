@@ -1,13 +1,20 @@
 import type { DeviceManager } from './device-manager.ts';
-import type { Device, DeviceResult, ExecutionReport, PlatformDriver, VoiceIntent } from './types.ts';
+import type { Device, DeviceResult, ExecutionReport, PlatformDriver, StepVerification, VoiceIntent } from './types.ts';
 import { TimeoutError, isUsable } from './types.ts';
+import { getFleetMaxConcurrency, runWithConcurrency } from '../android/fleet-sync.ts';
+import { runVerifiedStep } from './step-verification.ts';
 
 export interface ExecutorOptions {
   drivers: { ANDROID: PlatformDriver; IOS: PlatformDriver };
   stepTimeoutMs?: number;     // per action, per device
   now?: () => number;
 }
-export interface ExecuteOptions { confirmed?: boolean }
+export interface ExecuteOptions {
+  confirmed?: boolean;
+  verifySteps?: boolean;
+  signal?: AbortSignal;
+  onVerification?: (deviceId: string, verification: StepVerification) => void;
+}
 
 function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout>;
@@ -16,7 +23,7 @@ function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
 }
 
 /** Base actions + any "riêng máy X thì ..." overrides that match this device. */
-export function actionsFor(intent: VoiceIntent, device: Device) {
+export function actionsFor(intent: VoiceIntent, device: Pick<Device, 'id' | 'platform'>) {
   const extra = intent.device_overrides
     .filter(o => o.target_ids.length
       ? o.target_ids.map(i => i.toLowerCase()).includes(device.id)
@@ -45,21 +52,41 @@ export class CrossPlatformExecutor {
     const { targets, missing } = this.dm.select(intent);
     if (!targets.length && !missing.length) return done('NO_TARGETS');
 
-    const signal = this.abort.signal;
+    const signal = opts.signal ? AbortSignal.any([this.abort.signal, opts.signal]) : this.abort.signal;
     const timeoutMs = this.o.stepTimeoutMs ?? 15000;
 
     const runOne = async (device: Device): Promise<DeviceResult> => {
       const start = now();
       const executed: string[] = [];
+      const verifications: StepVerification[] = [];
+      const record = (verification: StepVerification) => {
+        verifications.push(verification);
+        opts.onVerification?.(device.id, verification);
+      };
       const result = (error?: string): DeviceResult => ({
         device_id: device.id, platform: device.platform, status: error ? 'FAILED' : 'SUCCESS',
         latency_ms: Math.round(now() - start), executed_commands: executed, ...(error ? { error } : {}),
+        ...(opts.verifySteps ? { step_verifications: verifications } : {}),
       });
       if (!isUsable(device)) return result(`Device not ready (state: ${device.state})`);
       const driver = this.o.drivers[device.platform];
       try {
         for (const action of actionsFor(intent, device)) {
           signal.throwIfAborted();
+          if (opts.verifySteps) {
+            const stepSignal = AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]);
+            const step = { step: action.step, action: action.action_type };
+            try {
+              const detail = await runVerifiedStep(driver, device, action, { signal: stepSignal, timeoutMs, log: () => {} });
+              record({ ...step, status: 'VERIFIED', detail });
+            } catch (error) {
+              const detail = signal.aborted ? 'Đã dừng.' : stepSignal.aborted ? 'Hết thời gian xác minh.' :
+                error instanceof Error ? error.message : 'Không đọc được trạng thái thiết bị.';
+              record({ ...step, status: 'UNVERIFIED', detail });
+              return result(`Bước ${action.step} chưa xác minh. ${detail}`);
+            }
+            continue;
+          }
           await withTimeout(driver.run(device, action, { signal, timeoutMs, log: c => executed.push(c) }), timeoutMs + 50,
             `${device.id} step ${action.step} (${action.action_type})`);
         }
@@ -77,7 +104,7 @@ export class CrossPlatformExecutor {
     if (intent.execution_mode === 'SEQUENTIAL') {
       for (const d of targets) results.push(await runOne(d));
     } else {
-      const settled = await Promise.allSettled(targets.map(runOne));
+      const settled = await runWithConcurrency(targets, getFleetMaxConcurrency(), runOne, signal);
       results = settled.map((s, i) => s.status === 'fulfilled' ? s.value : {
         device_id: targets[i].id, platform: targets[i].platform, status: 'FAILED' as const, latency_ms: 0, executed_commands: [], error: String(s.reason),
       });

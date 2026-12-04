@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Phone Commander Companion</string>
+    <string name="accessibility_description">Cho phép kỹ thuật viên xem ảnh màn hình và gửi thao tác chạm, vuốt sau khi bạn đồng ý từng phiên hỗ trợ.</string>
+</resources>

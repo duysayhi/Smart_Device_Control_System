@@ -6,14 +6,16 @@ export type DevicePlatform = 'ANDROID' | 'IOS';
 
 const step = z.number().int().positive();
 const pct = z.number().min(0).max(1);
+export const AndroidPackageSchema = z.string().max(255).regex(/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/);
+export const IosBundleSchema = z.string().max(255).regex(/^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/);
 
 const OpenApp = z.object({
   step, action_type: z.literal('OPEN_APP'),
-  params: z.object({ app_name: z.string(), android_package: z.string().optional(), ios_bundle_id: z.string().optional() }),
+  params: z.object({ app_name: z.string(), android_package: AndroidPackageSchema.optional(), ios_bundle_id: IosBundleSchema.optional() }),
 });
 const Tap = z.object({
   step, action_type: z.literal('TAP'),
-  params: z.object({ x_pct: pct.optional(), y_pct: pct.optional(), label: z.string().optional() })
+  params: z.object({ x_pct: pct.optional(), y_pct: pct.optional(), label: z.string().optional(), exact_unique: z.boolean().optional() })
     .refine(p => p.label !== undefined || (p.x_pct !== undefined && p.y_pct !== undefined), 'TAP needs label or x_pct+y_pct'),
 });
 const Swipe = z.object({
@@ -45,6 +47,7 @@ export type DeviceOverride = z.infer<typeof DeviceOverrideSchema>;
 
 export const VoiceIntentSchema = z.object({
   intent_summary: z.string(),
+  assistant_reply: z.string().max(320).optional(),
   target_platform: PlatformSchema,
   target_scope: z.enum(['ALL', 'SUBSET']),
   target_ids: z.array(z.string()).default([]),
@@ -81,7 +84,27 @@ export interface HttpClient {
 }
 
 export interface DriverContext { signal: AbortSignal; timeoutMs: number; log: (command: string) => void }
-export interface PlatformDriver { run(device: Device, action: Action, ctx: DriverContext): Promise<void> }
+export type ObservationKind = 'app' | 'home' | 'lock' | 'screen';
+export interface DeviceObservation {
+  app?: string;
+  home?: boolean;
+  locked?: boolean;
+  screen?: string;
+  labels?: string[];
+  focusedText?: string;
+  focusedField?: string;
+}
+export interface PlatformDriver {
+  run(device: Device, action: Action, ctx: DriverContext): Promise<void>;
+  observe?(device: Device, kind: ObservationKind, ctx: DriverContext): Promise<DeviceObservation>;
+}
+
+export interface StepVerification {
+  step: number;
+  action: Action['action_type'];
+  status: 'VERIFIED' | 'UNVERIFIED';
+  detail: string;
+}
 
 export interface DeviceResult {
   device_id: string;
@@ -89,6 +112,7 @@ export interface DeviceResult {
   status: 'SUCCESS' | 'FAILED';
   latency_ms: number;
   executed_commands: string[];
+  step_verifications?: StepVerification[];
   error?: string;
 }
 export interface ExecutionReport {

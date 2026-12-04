@@ -1,0 +1,7 @@
+{
+  "name": "phone-commander-desktop",
+  "productName": "Phone Commander",
+  "version": "0.1.14",
+  "private": true,
+  "main": "main.cjs"
+}

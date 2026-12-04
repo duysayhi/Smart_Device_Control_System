@@ -13,6 +13,7 @@ export interface DeviceManagerOptions {
   http?: HttpClient;              // needed for WDA port probing
   iosToolTimeoutMs?: number;      // pymobiledevice3 can stall for a long time without Apple's usbmuxd service
   probeWdaPorts?: number;         // also look for WDA already forwarded on wdaBasePort..+N-1 (iproxy, Wi-Fi...)
+  wdaEndpoints?: number[];        // explicitly approved localhost WDA ports, persisted by the dashboard
 }
 export interface Selection { targets: Device[]; missing: string[] }
 
@@ -84,7 +85,7 @@ export class DeviceManager {
     const adb = this.opts.adbPath ?? resolveAdbPath();
     const resolve = this.opts.resolveTool ?? resolvePythonTool;
     const a = await runner.run(adb, ['devices', '-l'], { timeoutMs: 8000 }).catch(e => ({ code: -1, stdout: '', stderr: String(e) }));
-    if (a.code === -1) this.warnings.push(`adb unavailable: ${a.stderr.trim()}`);
+    if (a.code !== 0) this.warnings.push(`adb unavailable (exit ${a.code}): ${a.stderr.trim().slice(0, 160)}`);
     for (const d of parseAdbDevices(a.stdout)) found.push({ id: this.idFor('ANDROID', d.serial), platform: 'ANDROID', serial: d.serial, name: d.name, state: d.state });
 
     const tools: ['pymobiledevice3' | 'tidevice' | 'idevice_id', string, string[]][] = [
@@ -96,11 +97,11 @@ export class DeviceManager {
     // Python CLIs start slowly (several seconds on a cold start), so query all tools concurrently
     // and keep the first non-empty answer in preference order.
     const answers = await Promise.all(tools.map(([, cmd, args]) =>
-      runner.run(resolve(cmd), args, { timeoutMs: this.opts.iosToolTimeoutMs ?? 12000 }).catch(e => ({ code: -2, stdout: '', stderr: String(e) }))));
+      runner.run(resolve(cmd), args, { timeoutMs: this.opts.iosToolTimeoutMs ?? 2500 }).catch(e => ({ code: -2, stdout: '', stderr: String(e) }))));
     answers.forEach((r, i) => {
       const cmd = tools[i][1];
       if (r.code === -1) this.warnings.push(`${cmd} unavailable (not installed)`);
-      else if (r.code === -2) this.warnings.push(`${cmd} failed: ${r.stderr.slice(0, 80)}`);
+      else if (r.code === -2) this.warnings.push(`${cmd} timed out or failed; check iPhone pairing and its USB driver.`);
     });
     for (let i = 0; i < tools.length && !ios.length; i++) if (answers[i].code >= 0) ios = parseIosDevices(answers[i].stdout, tools[i][0]);
     const base = this.opts.wdaBasePort ?? 8101;
@@ -116,7 +117,10 @@ export class DeviceManager {
     const http = this.opts.http, probe = this.opts.probeWdaPorts ?? 0;
     if (http && probe > 0) {
       const claimed = new Set(found.filter(d => d.platform === 'IOS').map(d => d.wdaPort));
-      const ports = Array.from({ length: probe }, (_, i) => base + i).filter(p => !claimed.has(p));
+      const discoveredPorts = Array.from({ length: probe }, (_, i) => base + i);
+      const configuredPorts = this.opts.wdaEndpoints ?? [];
+      const ports = [...new Set([...discoveredPorts, ...configuredPorts])]
+        .filter(port => Number.isInteger(port) && port >= 1024 && port <= 65535 && !claimed.has(port));
       const alive = await Promise.all(ports.map(async port => {
         const r = await http.request('GET', `http://localhost:${port}/status`, undefined, { timeoutMs: 1000 }).catch(() => undefined);
         return r && r.status === 200 && r.json?.value ? { port, status: r.json.value } : undefined;

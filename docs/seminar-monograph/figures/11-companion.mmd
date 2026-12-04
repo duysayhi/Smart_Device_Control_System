@@ -1,0 +1,12 @@
+stateDiagram-v2
+  state "Ghép mã" as Paired
+  state "Đợi chấp thuận" as Pending
+  state "Phiên hoạt động" as Active
+  state "Kết thúc" as Ended
+  state "Từ chối / hết hạn" as Rejected
+  [*] --> Paired
+  Paired --> Pending
+  Pending --> Active
+  Active --> Ended
+  Pending --> Rejected
+  Active --> Rejected

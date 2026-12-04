@@ -1,0 +1,158 @@
+{
+  "source": "lib/devices/control-schema.ts",
+  "fingerprint": "b39428920d6c496d65f3a043698b991409b7641d9943084e311039e8c778ffef",
+  "runtime": "v24.22.1",
+  "contract": "synthetic numerical inputs; code helper actually executed; no phone driver involved",
+  "result": [
+    {
+      "name": "portrait-square",
+      "box": [
+        420,
+        400
+      ],
+      "image": [
+        1080,
+        1920
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 54,
+      "contentSize": [
+        225,
+        400
+      ]
+    },
+    {
+      "name": "portrait-wide",
+      "box": [
+        960,
+        420
+      ],
+      "image": [
+        1080,
+        1920
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 72,
+      "contentSize": [
+        236.25,
+        420
+      ]
+    },
+    {
+      "name": "landscape-tall",
+      "box": [
+        480,
+        640
+      ],
+      "image": [
+        1920,
+        1080
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 54,
+      "contentSize": [
+        480,
+        270
+      ]
+    },
+    {
+      "name": "landscape-wide",
+      "box": [
+        960,
+        400
+      ],
+      "image": [
+        2560,
+        1440
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 36,
+      "contentSize": [
+        711.1111111111111,
+        400
+      ]
+    },
+    {
+      "name": "matched",
+      "box": [
+        640,
+        480
+      ],
+      "image": [
+        1280,
+        960
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 0,
+      "contentSize": [
+        640,
+        480
+      ]
+    },
+    {
+      "name": "small-panel",
+      "box": [
+        220,
+        360
+      ],
+      "image": [
+        1080,
+        2340
+      ],
+      "attempts": 81,
+      "matched": 81,
+      "expectedNull": 36,
+      "contentSize": [
+        166.15384615384616,
+        360
+      ]
+    }
+  ],
+  "pixel": [
+    {
+      "dimension": 240,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 320,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 420,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 540,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 960,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 1080,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 1920,
+      "attempts": 7,
+      "matched": 7
+    },
+    {
+      "dimension": 2340,
+      "attempts": 7,
+      "matched": 7
+    }
+  ]
+}

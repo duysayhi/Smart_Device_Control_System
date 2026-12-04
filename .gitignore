@@ -14,10 +14,13 @@
 
 # next.js
 /.next/
+/.next-remote-demo/
+/.next-desktop/
 /out/
 
 # production
 /build
+/dist/
 
 # misc
 .DS_Store
@@ -36,9 +39,14 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+/output/agent-update-signing.dpapi
 
 # vercel
 .vercel
+
+# rust build artifacts
+/rust-core/target/
+/src-tauri/target/
 
 # typescript
 *.tsbuildinfo
@@ -56,6 +64,8 @@ next-env.d.ts
 /tests/holdout/
 
 /data/teach-mode/
+/data/ios-wda-endpoints.json
+/data/remote-access-dev/
 
 # Isolated Teach acceptance production output.
 /.next-teach-acceptance/
@@ -63,3 +73,23 @@ next-env.d.ts
 /android/teach-observer/build/
 *.keystore
 *.jks
+
+/data/llm-provider-config.json
+/data/.llm-master.key
+/data/.rust-core-token
+
+# Demo role credentials (scripts/seed-demo-roles.mjs)
+.demo-accounts.local.md
+
+# Agent gateway shared secret (scripts/agent-gateway.mjs)
+.agent-gateway.local
+/.next-agent/
+
+# Local build copies, runtime data and QA output (never source)
+/.next-*/
+/data/
+/output/
+/rust-core/bin/
+/android-companion/.gradle/
+/android-companion/app/build/
+/android-companion/local.properties

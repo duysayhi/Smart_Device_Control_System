@@ -1,0 +1,10 @@
+stateDiagram-v2
+  state "Nhận yêu cầu đã kiểm" as S0
+  state "Rust trả kết quả" as S1
+  state "Chưa kết nối được" as S2
+  state "Kết quả gửi bất định" as S3
+  state "Node fallback khi an toàn" as S4
+  S0 --> S1
+  S0 --> S2
+  S0 --> S3
+  S2 --> S4

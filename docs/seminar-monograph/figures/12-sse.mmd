@@ -1,0 +1,10 @@
+flowchart TD
+  N0["Client gửi goal"]
+  N1["API trả stream SSE"]
+  N2["Sự kiện tiến độ"]
+  N3["Tổng hợp theo thiết bị"]
+  N4["Done / lỗi / abort"]
+  N0 --> N1
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4

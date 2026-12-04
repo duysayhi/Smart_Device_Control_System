@@ -4,6 +4,7 @@ import type { AgentBudget, ReasoningMeasurement } from './budget';
 import { sharedReasoningScheduler } from './reasoning-scheduler';
 import { createHash } from 'node:crypto';
 import { cloudCommandText } from './cloud-command';
+import { aiSettings } from '../../ai/provider';
 
 export interface StructuredReasoningProvider extends JsonReasoner { readonly providerId: string }
 const vocabulary = new Set(['OPEN_APP', 'NAVIGATE_TO', 'SEARCH', 'SET_VALUE', 'TOGGLE', 'SELECT_ITEM', 'READ_VALUE', 'CREATE_RECORD', 'CONFIRM', 'CLICK', 'BACK', 'SCROLL', 'IME_SEARCH', 'ABSTAIN', 'NEXT_PAGE', 'OPEN', 'MENU', 'DISMISS', 'RESET', 'FOCUS', 'CLEAR', 'ENTER', 'SUBMIT', 'READ', 'LOCAL_WRITE']);
@@ -63,7 +64,9 @@ export class CloudJsonProposalProvider implements StructuredReasoningProvider {
   }
 }
 export function createStructuredReasoner(options: { timeoutMs?: number; numPredict?: number } = {}): JsonReasoner {
-  if (!process.env.AGENT_STRUCTURED_PROVIDER || process.env.AGENT_STRUCTURED_PROVIDER === 'ollama') return new OllamaAgentReasoner(fetch, true, options);
+  if (!process.env.AGENT_STRUCTURED_PROVIDER || process.env.AGENT_STRUCTURED_PROVIDER === 'ollama') {
+    return new OllamaAgentReasoner(fetch, aiSettings().provider !== 'gemini', options);
+  }
   if (process.env.AGENT_STRUCTURED_PROVIDER === 'groq-with-local-fallback') return new GroqLocalRouter();
   if (process.env.AGENT_STRUCTURED_PROVIDER !== 'cloud-json') throw Error('Unknown structured reasoning provider.');
   return new CloudJsonProposalProvider(process.env.AGENT_CLOUD_REASONING_URL ?? '', process.env.AGENT_CLOUD_REASONING_KEY ?? '', process.env.AGENT_CLOUD_REASONING_ENABLED === 'true');

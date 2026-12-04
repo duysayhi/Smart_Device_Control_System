@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant P0 as Dashboard
+  participant P1 as API iOS
+  participant P2 as WDA
+  participant P3 as iPhone
+  P0->>P1: Chọn cổng đã đăng ký
+  P1->>P2: Kiểm tra status
+  P2-->>P1: Trạng thái WDA
+  P1->>P2: Lấy hoặc tạo session
+  P2->>P3: Đọc ảnh hoặc chạy thao tác
+  P3-->>P2: Kết quả XCTest
+  P2-->>P1: Payload được kiểm
+  P1-->>P0: Cập nhật điều khiển

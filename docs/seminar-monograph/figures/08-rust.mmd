@@ -1,0 +1,10 @@
+flowchart TD
+  N0["Origin và token"]
+  N1["Kiểm tra schema"]
+  N2["Semaphore · chờ slot"]
+  N3["ADB · tiến trình con"]
+  N4["Nhả slot và trả kết quả"]
+  N0 --> N1
+  N1 --> N2
+  N2 --> N3
+  N3 --> N4

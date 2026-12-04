@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant P0 as Người dùng
+  participant P1 as Fleet API
+  participant P2 as Quan sát
+  participant P3 as Model
+  P0->>P1: Mục tiêu và tập đích
+  P1->>P2: Lấy ứng dụng và foreground
+  P2-->>P1: Quan sát có nguồn
+  P1->>P3: Mục tiêu, đích và schema
+  P3-->>P1: Đề xuất hoặc yêu cầu làm rõ
+  P1-->>P0: Kế hoạch đã kiểm

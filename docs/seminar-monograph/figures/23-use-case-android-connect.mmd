@@ -1,0 +1,16 @@
+flowchart LR
+  P0["Người vận hành"]
+  P1["Chủ Android"]
+  subgraph System["Phone Commander"]
+    U0(["Cắm USB"])
+    U1(["Cấp quyền gỡ lỗi"])
+    U2(["Ghép đôi Wi-Fi"])
+    U3(["Kết nối hoặc quét lại"])
+    U4(["Ngắt kết nối"])
+  end
+  P0 --- U0
+  P1 --- U1
+  P1 --- U2
+  P0 --- U2
+  P0 --- U3
+  P0 --- U4

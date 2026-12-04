@@ -1,0 +1,11 @@
+erDiagram
+  users ||--o{ sessions : owns
+  users ||--o{ passkeys : registers
+  users ||--o| user_settings : sets
+  users ||--o{ saved_devices : saves
+  users ||--o{ chat_sessions : starts
+  users ||--o{ chat_turns : owns
+  chat_sessions ||--o{ chat_turns : contains
+  app_memory {
+    text package_name
+  }

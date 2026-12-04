@@ -1,4 +1,3 @@
-import { createRequire } from 'node:module';
 import { readFile, writeFile, mkdir, rmdir, unlink, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, isAbsolute } from 'node:path';
@@ -78,7 +77,9 @@ export async function verifyInstalledAppiumServer(run: AdbRunner, serial: string
   let expected: string;
   try {
     const home = process.env.APPIUM_HOME ?? join(homedir(), '.appium');
-    const require = createRequire(join(home, 'node_modules', 'appium-uiautomator2-driver', 'package.json'));
+    // APPIUM_HOME is resolved at runtime, outside the bundled Agent or web build.
+    const { default: nodeModule } = await import('node:module');
+    const require = nodeModule.createRequire(join(home, 'node_modules', 'appium-uiautomator2-driver', 'package.json'));
     const packageFile = require.resolve('appium-uiautomator2-server/package.json');
     const pkg = JSON.parse(await readFile(packageFile, 'utf8')) as { version: string };
     expected = pkg.version;

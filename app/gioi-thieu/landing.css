@@ -1,0 +1,59 @@
+/* Phone Commander front page: a broadsheet in the remote pages' black-and-white ink.
+   Masthead → lead story with the three.js figure → story columns + figures box → roles → foot. */
+/* Page tokens, sheet, masthead and footer come from components/site/site.css (.site-page). */
+
+.landing-lead { display: grid; gap: 14px; }
+.landing-kicker { font: 700 .74rem var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+.landing-lead h1 { margin: 0; font: 900 clamp(2rem, 5.4vw, 4.2rem)/1.04 var(--serif); letter-spacing: -.015em; text-wrap: balance; max-width: 22ch; }
+.landing-deck { margin: 0; max-width: 62ch; font-size: clamp(1rem, 1.6vw, 1.18rem); line-height: 1.6; color: var(--ink-2); }
+
+.landing-hero { margin: 6px 0 0; display: grid; gap: 8px; }
+.landing .remote-scene { position: relative; width: 100%; height: clamp(280px, 46vw, 470px); border: 2px solid var(--rule); overflow: hidden; touch-action: pan-y;
+  background: radial-gradient(circle at 50% 55%, #ffffff 0, #eeeef0 75%); }
+.landing .remote-scene canvas { display: block; width: 100% !important; height: 100% !important; }
+.landing-hero figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; font: 500 .76rem var(--mono); color: var(--ink-2); border-bottom: 1px solid var(--hair); padding-bottom: 8px; }
+.landing-live { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.landing-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--live); animation: landing-blink 1.4s ease-in-out infinite; }
+@keyframes landing-blink { 50% { opacity: .25; } }
+
+.landing-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: clamp(22px, 3vw, 40px); }
+.landing-story { display: grid; gap: 12px; align-content: start; }
+.landing h2 { margin: 0; font: 900 clamp(1.35rem, 2.4vw, 1.75rem)/1.15 var(--serif); text-wrap: balance; border-top: 3px solid var(--rule); padding-top: 10px; }
+.landing h3 { margin: 0 0 4px; font: 800 .82rem var(--sans); text-transform: uppercase; letter-spacing: .06em; }
+.landing p, .landing li { color: var(--ink-2); line-height: 1.65; font-size: .98rem; }
+.landing-steps { margin: 0; padding-left: 1.6em; display: grid; gap: 10px; list-style: decimal; }
+.landing-steps li::marker { font: 900 1.1rem var(--serif); color: var(--ink); }
+.landing-steps b { color: var(--ink); }
+.landing-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.landing-paths > div { border-left: 1px solid var(--hair); padding-left: 14px; }
+.landing-paths p { margin: 0; }
+
+.landing-figures { align-self: start; border: 2px solid var(--rule); padding: 16px 18px; display: grid; gap: 12px; background: #ffffff; }
+.landing-figures h2 { border-top: 0; padding-top: 0; }
+.landing-figures dl { margin: 0; display: grid; }
+.landing-figures dl > div { display: grid; grid-template-columns: minmax(0, 7.5rem) minmax(0, 1fr); gap: 12px; align-items: baseline; padding-block: 10px; border-top: 1px solid var(--hair); }
+.landing-figures dt { font: 900 1.55rem/1 var(--serif); font-variant-numeric: tabular-nums; color: var(--ink); }
+.landing-figures dd { margin: 0; font-size: .86rem; color: var(--ink); line-height: 1.45; }
+.landing-figures small { display: block; color: var(--ink-2); font: 500 .72rem var(--mono); margin-top: 3px; }
+.landing p.landing-source { margin: 0; font: 500 .7rem var(--mono); }
+
+.landing-safety { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: clamp(22px, 3vw, 40px); }
+.landing-safety h2 { grid-column: 1 / -1; }
+.landing-safety p, .landing-safety ul { margin: 0; }
+.landing-safety ul { padding-left: 1.2em; display: grid; gap: 4px; list-style: square; }
+
+.landing-roles { display: grid; gap: 14px; }
+.landing-role-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.landing-role { display: grid; gap: 6px; align-content: start; padding: 16px; border: 2px solid var(--rule); text-decoration: none; background: #ffffff;
+  transition: transform .15s ease, box-shadow .15s ease; }
+.landing-role:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--rule); }
+.landing-role span { font: 700 .7rem var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ink-2); }
+.landing-role b { font: 900 1.25rem var(--serif); }
+.landing-role p { margin: 0; font-size: .88rem; }
+.landing-role em { font-style: normal; font: 800 .74rem var(--sans); text-transform: uppercase; letter-spacing: .05em; margin-top: 4px; }
+
+@media (max-width: 860px) {
+  .landing-columns, .landing-safety, .landing-role-grid { grid-template-columns: minmax(0, 1fr); }
+  .landing-paths { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .landing-live i { animation: none; } .landing-role { transition: none; } }

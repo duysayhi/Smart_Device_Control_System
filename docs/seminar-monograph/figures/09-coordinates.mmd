@@ -1,0 +1,5 @@
+flowchart LR
+  V["Viewport (w,h)"] --> C["Rect ảnh (x₀,y₀,sW,sH)"]
+  C --> P{"Điểm nằm trong ảnh?"}
+  P -->|Có| N["(pₓ,pᵧ) ∈ [0,1]²"]
+  P -->|Không| R["Bỏ thao tác"]

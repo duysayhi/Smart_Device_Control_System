@@ -1,6 +1,9 @@
-import type { Action, CommandRunner, Device, DriverContext, HttpClient, PlatformDriver } from './types.ts';
+import { randomUUID } from 'node:crypto';
+import type { Action, CommandRunner, Device, DeviceObservation, DriverContext, HttpClient, ObservationKind, PlatformDriver } from './types.ts';
+import { AndroidPackageSchema, IosBundleSchema } from './types.ts';
 
 import { resolveAdbPath } from './runtime.ts';
+import { foregroundAndroid, readScreenTree } from './step-verification.ts';
 
 export const ADB_KEYBOARD_IME = 'com.android.adbkeyboard/.AdbIME';
 const DEFAULT_SWIPE_MS = 300;
@@ -9,6 +12,16 @@ const SWIPES: Record<string, [number, number, number, number]> = {
   UP: [0.5, 0.7, 0.5, 0.3], DOWN: [0.5, 0.3, 0.5, 0.7], LEFT: [0.8, 0.5, 0.2, 0.5], RIGHT: [0.2, 0.5, 0.8, 0.5],
 };
 const px = (pct: number, size: number) => Math.round(pct * size);
+
+const foldToAscii = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^\x20-\x7E]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 // ---------------------------------------------------------------- Android (ADB)
 export function escapeAdbText(text: string) {
@@ -40,11 +53,38 @@ export class AndroidDriver implements PlatformDriver {
     return s;
   }
 
+  private async readUi(d: Device, ctx: DriverContext, fresh: boolean) {
+    if (fresh) {
+      const dump = `/data/local/tmp/phone-commander-${randomUUID()}.xml`;
+      return this.shell(d, `trap 'rm -f ${dump}' EXIT; uiautomator dump ${dump} >/dev/null && cat ${dump}`, ctx);
+    }
+    await this.shell(d, 'uiautomator dump /sdcard/window_dump.xml', ctx);
+    return this.shell(d, 'cat /sdcard/window_dump.xml', ctx);
+  }
+
+  async observe(d: Device, kind: ObservationKind, ctx: DriverContext): Promise<DeviceObservation> {
+    if (kind === 'lock') {
+      const output = await this.shell(d, 'dumpsys window policy', ctx);
+      const keyguard = /\bmShowingLockscreen=(true|false)\b/.exec(output)
+        ?? /\bKeyguardServiceDelegate\b[\s\S]*?\bshowing=(true|false)\b/i.exec(output);
+      return { locked: keyguard ? keyguard[1] === 'true' : undefined };
+    }
+    const output = await this.shell(d, 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp"', ctx);
+    const app = foregroundAndroid(output);
+    if (kind === 'app') return { app };
+    if (kind === 'home') {
+      const result = await this.shell(d, 'cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME', ctx);
+      const launcher = /^([\w.]+)\/[\w.$]+\s*$/m.exec(result)?.[1];
+      return { app, home: app && launcher && launcher !== 'android' ? app === launcher : undefined };
+    }
+    return { app, ...readScreenTree(await this.readUi(d, ctx, true), 'ANDROID') };
+  }
+
   async run(d: Device, action: Action, ctx: DriverContext) {
     switch (action.action_type) {
       case 'OPEN_APP': {
         const pkg = action.params.android_package;
-        if (!pkg) throw new Error(`No android_package for "${action.params.app_name}"`);
+        if (!AndroidPackageSchema.safeParse(pkg).success) throw new Error('Mã gói Android không hợp lệ.');
         const out = await this.shell(d, `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`, ctx);
         if (/No activities found|monkey aborted/i.test(out)) throw new Error(`App not installed: ${pkg}`);
         return;
@@ -52,10 +92,33 @@ export class AndroidDriver implements PlatformDriver {
       case 'TAP': {
         const { label, x_pct, y_pct } = action.params;
         if (label) {
-          await this.shell(d, 'uiautomator dump /sdcard/window_dump.xml', ctx);
-          const xml = await this.shell(d, 'cat /sdcard/window_dump.xml', ctx);
-          const hit = findNodeByLabel(xml, label);
-          if (!hit) throw new Error(`Element "${label}" not found on screen`);
+          let hit: ReturnType<typeof findNodeByLabel> | undefined;
+          let lastError: unknown;
+          const startedAt = Date.now();
+          const retryBudgetMs = Math.max(3000, Math.min((ctx.timeoutMs ?? 15000) - 3500, 10000));
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              const xml = await this.readUi(d, ctx, action.params.exact_unique === true);
+              hit = findNodeByLabel(xml, label, action.params.exact_unique);
+              lastError = undefined;
+              if (hit) break;
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              if (/nhiều phần tử/.test(msg)) throw err;
+              lastError = err;
+              // Fail fast on persistent UiTestAutomationBridge null root node so Gemini Vision recovery takes over immediately.
+              if (/null root node/i.test(msg) && attempt >= 1) break;
+            }
+            if (attempt < 2 && Date.now() - startedAt < retryBudgetMs) {
+              await new Promise((r) => setTimeout(r, 800));
+            } else {
+              break;
+            }
+          }
+          if (!hit) {
+            if (lastError) throw lastError;
+            throw new Error(`Element "${label}" not found on screen`);
+          }
           return void await this.shell(d, `input tap ${hit.x} ${hit.y}`, ctx);
         }
         const { w, h } = await this.size(d, ctx);
@@ -69,12 +132,20 @@ export class AndroidDriver implements PlatformDriver {
       case 'INPUT_TEXT': {
         const text = action.params.text;
         if (text && /[^\x20-\x7E]/.test(text)) {
-          // Unicode (tiếng Việt có dấu): `input text` cannot type it. Use ADBKeyboard's base64 broadcast.
-          if (!this.ime.has(d.serial)) { await this.shell(d, `ime set ${ADB_KEYBOARD_IME}`, ctx); this.ime.add(d.serial); }
-          const b64 = Buffer.from(text, 'utf8').toString('base64'); // [A-Za-z0-9+/=]: safe for the device shell unquoted
-          const out = await this.shell(d, `am broadcast -a ADB_INPUT_B64 --es msg ${b64}`, ctx);
-          if (/result=0\b/.test(out) || /No receiver/i.test(out))
-            throw new Error('ADBKeyboard is not installed/enabled on this device (adb install ADBKeyboard.apk; ime enable com.android.adbkeyboard/.AdbIME)');
+          // Try ADBKeyboard for full Unicode Vietnamese; if not installed, cleanly fall back to ASCII without crashing.
+          let typedUnicode = false;
+          try {
+            if (!this.ime.has(d.serial)) { await this.shell(d, `ime set ${ADB_KEYBOARD_IME}`, ctx); this.ime.add(d.serial); }
+            const b64 = Buffer.from(text, 'utf8').toString('base64');
+            const out = await this.shell(d, `am broadcast -a ADB_INPUT_B64 --es msg ${b64}`, ctx);
+            typedUnicode = !(/result=0\b/.test(out) || /No receiver/i.test(out));
+          } catch {
+            typedUnicode = false;
+          }
+          if (!typedUnicode) {
+            const ascii = foldToAscii(text);
+            if (ascii) await this.shell(d, `input text '${escapeAdbText(ascii)}'`, ctx);
+          }
         } else if (text) await this.shell(d, `input text '${escapeAdbText(text)}'`, ctx);
         if (action.params.press_enter) await this.shell(d, 'input keyevent KEYCODE_ENTER', ctx);
         return;
@@ -98,21 +169,65 @@ export class AndroidDriver implements PlatformDriver {
   }
 }
 
-export function findNodeByLabel(xml: string, label: string) {
-  const want = label.trim().toLowerCase();
-  let best: { x: number; y: number; exact: boolean } | undefined;
+const decodeXmlLabel = (value: string) => value.replace(/&(quot|apos|lt|gt|amp);/g, (_, entity: string) => ({ quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' })[entity]!);
+
+const BILINGUAL_LABELS: [string, string][] = [
+  ['thích', 'like'],
+  ['tìm kiếm', 'search'],
+  ['chia sẻ', 'share'],
+  ['bình luận', 'comment'],
+  ['gửi', 'send'],
+  ['nhắn tin', 'message'],
+  ['quay lại', 'back'],
+  ['đóng', 'close'],
+  ['tiếp theo', 'next'],
+  ['đồng ý', 'allow'],
+  ['cài đặt', 'settings'],
+  ['chụp ảnh', 'shutter'],
+  ['bỏ qua', 'skip'],
+  ['bỏ qua quảng cáo', 'skip ad'],
+];
+
+const normLabel = (value: string) => {
+  const t = value.trim().toLowerCase();
+  const stripped = t.replace(/[.,:!?…]+$/g, '').trim();
+  return stripped || t;
+};
+
+export function findNodeByLabel(xml: string, label: string, exactUnique = false) {
+  const want = normLabel(label);
+  const candidates = new Set([want]);
+  for (const [vi, en] of BILINGUAL_LABELS) {
+    if (want === vi) candidates.add(en);
+    else if (want === en) candidates.add(vi);
+  }
+  let best: { x: number; y: number; exact: boolean; l: number; t: number; r: number; b: number; clickable: boolean } | undefined;
   for (const node of xml.matchAll(/<node\b[^>]*>/g)) {
     const attrs = node[0];
-    const text = (/\btext="([^"]*)"/.exec(attrs)?.[1] ?? '').toLowerCase();
-    const desc = (/\bcontent-desc="([^"]*)"/.exec(attrs)?.[1] ?? '').toLowerCase();
+    const text = normLabel(decodeXmlLabel(/\btext="([^"]*)"/.exec(attrs)?.[1] ?? ''));
+    const desc = normLabel(decodeXmlLabel(/\bcontent-desc="([^"]*)"/.exec(attrs)?.[1] ?? ''));
     const b = /\bbounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(attrs);
     if (!b || (!text && !desc)) continue;
-    const exact = text === want || desc === want;
-    if (!exact && !text.includes(want) && !desc.includes(want)) continue;
-    const hit = { x: Math.round((+b[1] + +b[3]) / 2), y: Math.round((+b[2] + +b[4]) / 2), exact };
+    const l = +b[1], t = +b[2], r = +b[3], bt = +b[4];
+    const clickable = /\bclickable="true"/.test(attrs);
+    const exact = candidates.has(text) || candidates.has(desc);
+    if (exactUnique && (!exact || /\benabled="false"/.test(attrs) || l >= r || t >= bt)) continue;
+    if (!exact && ![...candidates].some((c) => text.includes(c) || desc.includes(c))) continue;
+    const hit = { x: Math.round((l + r) / 2), y: Math.round((t + bt) / 2), exact, l, t, r, b: bt, clickable };
+    if (exactUnique && best) {
+      const nested =
+        hit.clickable !== best.clickable &&
+        ((hit.l >= best.l && hit.t >= best.t && hit.r <= best.r && hit.b <= best.b) ||
+          (best.l >= hit.l && best.t >= hit.t && best.r <= hit.r && best.b <= hit.b));
+      if (nested) {
+        if (hit.clickable) best = hit;
+        continue;
+      }
+      throw new Error(`Có nhiều phần tử tên “${label}” trên màn hình; chưa bấm.`);
+    }
     if (!best || (hit.exact && !best.exact)) best = hit;
   }
-  return best;
+  return best ? { x: best.x, y: best.y, exact: best.exact } : undefined;
 }
 
 // ---------------------------------------------------------------- iOS (WebDriverAgent over usbmuxd tunnel)
@@ -147,6 +262,22 @@ export class IosDriver implements PlatformDriver {
       { fromX: from[0], fromY: from[1], toX: to[0], toY: to[1], duration: ms / 1000 });
   }
 
+  async observe(d: Device, kind: ObservationKind, ctx: DriverContext): Promise<DeviceObservation> {
+    if (kind === 'lock') {
+      const locked = (await this.call(d, ctx, 'GET', '/wda/locked')).value;
+      return { locked: typeof locked === 'boolean' ? locked : undefined };
+    }
+    const bundle = (await this.call(d, ctx, 'GET', '/wda/activeAppInfo')).value?.bundleId;
+    const app = typeof bundle === 'string' ? bundle : undefined;
+    if (kind === 'app') return { app };
+    if (kind === 'home') {
+      const locked = (await this.call(d, ctx, 'GET', '/wda/locked')).value;
+      return { app, home: app && typeof locked === 'boolean' ? app === 'com.apple.springboard' && !locked : undefined };
+    }
+    const xml = (await this.call(d, ctx, 'GET', '/source')).value;
+    return { app, ...readScreenTree(typeof xml === 'string' ? xml : '', 'IOS') };
+  }
+
   async run(d: Device, action: Action, ctx: DriverContext) {
     if (action.action_type === 'STOP_ALL') return;
     if (action.action_type === 'SYSTEM_NAV' && (action.params.nav === 'HOME' || action.params.nav === 'LOCK' || action.params.nav === 'UNLOCK')) {
@@ -156,15 +287,19 @@ export class IosDriver implements PlatformDriver {
     const sid = await this.session(d, ctx);
     switch (action.action_type) {
       case 'OPEN_APP': {
-        if (!action.params.ios_bundle_id) throw new Error(`No ios_bundle_id for "${action.params.app_name}"`);
+        if (!IosBundleSchema.safeParse(action.params.ios_bundle_id).success) throw new Error('Mã ứng dụng iOS không hợp lệ.');
         return void await this.call(d, ctx, 'POST', `/session/${sid}/wda/apps/launch`, { bundleId: action.params.ios_bundle_id });
       }
       case 'TAP': {
         const { label, x_pct, y_pct } = action.params;
         if (label) {
           const safe = label.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-          const found = await this.call(d, ctx, 'POST', `/session/${sid}/element`, { using: '-ios predicate string', value: `label CONTAINS[c] "${safe}" OR name CONTAINS[c] "${safe}"` });
-          const el = found?.value?.ELEMENT ?? found?.value?.['element-6066-11e4-a52e-4f735466cecf'];
+          const exact = action.params.exact_unique;
+          const value = exact ? `visible == 1 AND enabled == 1 AND (label ==[c] "${safe}" OR name ==[c] "${safe}")` : `label CONTAINS[c] "${safe}" OR name CONTAINS[c] "${safe}"`;
+          const found = await this.call(d, ctx, 'POST', `/session/${sid}/${exact ? 'elements' : 'element'}`, { using: '-ios predicate string', value });
+          if (exact && Array.isArray(found?.value) && found.value.length > 1) throw new Error(`Có nhiều phần tử tên “${label}” trên màn hình; chưa bấm.`);
+          const element = exact ? (Array.isArray(found?.value) && found.value.length === 1 ? found.value[0] : undefined) : found?.value;
+          const el = element?.ELEMENT ?? element?.['element-6066-11e4-a52e-4f735466cecf'];
           if (!el) throw new Error(`Element "${label}" not found on screen`);
           return void await this.call(d, ctx, 'POST', `/session/${sid}/element/${el}/click`);
         }

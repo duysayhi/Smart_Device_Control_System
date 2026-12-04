@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Phone Commander · Demo 100 thiết bị</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; background: #0b111b; color: #e9f0fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1440px; margin: auto; padding: 20px clamp(12px, 3vw, 36px); }
+    header, .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    header { justify-content: space-between; border-bottom: 1px solid #2a3b53; padding-bottom: 12px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.25rem, 3vw, 1.8rem); }
+    h2 { font-size: 1rem; }
+    .notice, .muted { color: #aabbd2; }
+    .notice { margin: 10px 0; }
+    .badge { color: #ffd889; background: #392d20; border: 1px solid #775a32; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .8rem; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .exit-link { color: inherit; border: 1px solid #64748b; border-radius: 8px; padding: 4px 10px; font-size: .8rem; }
+    .toolbar { margin: 10px 0; }
+    .toolbar label { display: inline-flex; gap: 8px; align-items: center; }
+    button, select { font: inherit; color: inherit; background: #172437; border: 1px solid #394e69; border-radius: 12px; padding: 7px 12px; }
+    button { cursor: pointer; }
+    button:hover:enabled { border-color: #81d4ef; background: #233750; }
+    button:disabled { opacity: .54; cursor: default; }
+    :focus-visible { outline: 2px solid #82e0fa; outline-offset: 2px; }
+    .primary { background: #9cdff5; border-color: #9cdff5; color: #0b2030; font-weight: 700; }
+    .primary:hover:enabled { background: #b5efff; }
+    .status { padding: 8px 12px; margin: 8px 0 12px; border-left: 3px solid #7cb4ed; border-radius: 12px; background: #142034; }
+    .panel { background: #111c2b; border: 1px solid #2a3b53; border-radius: 20px; padding: 12px; }
+    .summary { display: flex; flex-wrap: wrap; gap: 5px 16px; margin-bottom: 8px; }
+    .runtime-metrics { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); margin: 10px 0; }
+    .runtime-metrics > div { border: 1px solid #bdcce0; border-radius: 12px; padding: 9px 11px; }
+    .runtime-metrics dt { font-size: .75rem; color: inherit; opacity: .8; }
+    .runtime-metrics dd { margin: 3px 0 0; font-weight: 750; font-size: 1.02rem; font-variant-numeric: tabular-nums; }
+    .runtime-tests { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .runtime-tests p { font-size: .78rem; }
+    .wall { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
+    .tile { padding: 4px 3px; display: grid; justify-items: center; gap: 3px; background: #14243a; min-width: 0; font-size: .75rem; white-space: nowrap; }
+    .tile.offline { color: #aabbd2; background: #101b2a; }
+    .tile.ios { border-color: #584875; }
+    .tile .mini { display: grid; place-items: center; width: 24px; height: 30px; border: 2px solid #78cddd; border-radius: 6px; color: #dbf5ff; background: #22516a; font-size: .75rem; }
+    .tile.ios .mini { border-color: #c8aff5; background: #4d376c; }
+    .tile.offline .mini { background: #1d2a3b; border-color: #607189; color: #adbdcf; }
+    .tile.settings .mini { background: #65501f; border-color: #ffd889; }
+    .tile.settings.scrolled .mini { background: #3b6070; border-color: #a4e6fa; }
+    .tile .state { font-size: .62rem; color: #c5d5e8; }
+    .tile .name, .tile .state { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .tile.live .mini { color: #0b3227; background: #adf0d6; border-color: #63c9a3; }
+    dialog { width: min(94vw, 690px); max-height: 94vh; padding: clamp(12px, 2vw, 20px); border: 1px solid #567b9e; border-radius: 24px; background: #142034; color: inherit; box-shadow: 0 22px 68px #03060b55; }
+    dialog::backdrop { background: #03060bc9; }
+    .detail-header { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .detail-header h2 { font-size: 1.2rem; overflow-wrap: anywhere; }
+    .detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; margin-top: 14px; }
+    .preview { display: flex; flex-direction: column; gap: 10px; margin-inline: auto; width: min(100%, 236px); min-height: 365px; padding: 12px 12px 6px; overflow: hidden; border: 5px solid #25334a; border-radius: 28px; color: #fff; background: radial-gradient(ellipse at 108% 20%, #258b9b, transparent 62%), linear-gradient(150deg, #182d59, #233c57 70%); touch-action: none; user-select: none; }
+    .preview.live { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: min(100%, 260px); min-height: 0; height: clamp(300px, 66vh, 515px); padding: 0; background: #090e17; cursor: crosshair; }
+    .preview.live img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; pointer-events: none; }
+    .live-placeholder { position: absolute; padding: 12px; text-align: center; font-size: .85rem; }
+    .preview.ios { border-color: #786297; }
+    .preview.ios.home { background: radial-gradient(ellipse at 100% 38%, #ac67bb, transparent 68%), linear-gradient(145deg, #3d3180, #18264b 78%); }
+    .preview.settings, .preview.info { background: #142539; }
+    .preview-bar { display: flex; justify-content: space-between; gap: 8px; color: #d8e6fa; font-size: .68rem; font-weight: 700; }
+    .preview-content { flex: 1; min-height: 0; }
+    .preview-apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; align-content: start; padding-top: 28px; }
+    .preview .phone-app { display: grid; justify-items: center; gap: 7px; min-width: 0; padding: 6px 0; border-color: transparent; background: transparent; color: #fff; font-size: .74rem; }
+    .preview .phone-app:hover:enabled { background: #ffffff24; border-color: #ffffff55; }
+    .phone-app-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 13px; background: #dbeafe; color: #142851; font-size: 1.18rem; font-weight: 700; }
+    .phone-app:nth-child(2) .phone-app-icon { background: #b7efd8; color: #093e2b; }
+    .preview-heading { font-size: 1.15rem; padding: 10px 0 8px; }
+    .preview-row { padding: 8px 7px; border-bottom: 1px solid #475b75; font-size: .82rem; }
+    .home-indicator { width: 70px; height: 3px; margin: 5px auto; border-radius: 99px; background: #d8e6fa; }
+    .detail-controls { display: grid; align-content: start; gap: 10px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    [hidden] { display: none !important; }
+    .embedded { color-scheme: light; color: #0f172a; background: #f8fafc; }
+    .embedded main { padding: 12px; }
+    .embedded header { padding-bottom: 7px; border-color: #dbe3ee; }
+    .embedded h1 { font-size: 1.15rem; }
+    .embedded .notice, .embedded .muted { color: #475569; }
+    .embedded .notice, .embedded .toolbar { margin: 6px 0; }
+    .embedded button, .embedded select { background: #fff; border-color: #cbd5e1; }
+    .embedded button:hover:enabled { background: #f1f5f9; border-color: #64748b; }
+    .embedded .primary { color: #fff; background: #0f172a; border-color: #0f172a; }
+    .embedded .primary:hover:enabled { background: #334155; }
+    .embedded .status { margin: 6px 0 8px; background: #eef3fb; border-color: #5678ad; }
+    .embedded .panel, .embedded dialog { background: #fff; border-color: #cbd5e1; }
+    .embedded .tile .state { color: #475569; }
+    .embedded .tile.offline { color: #475569; background: #f1f5f9; }
+    .embedded .tile.ios { background: #f5f1fd; border-color: #cfc4e4; }
+    .embedded .tile.live { background: #e8f8f0; border-color: #80baa4; }
+    .embedded .tile.live .state { color: #195c47; }
+    @media (min-width: 1000px) {
+      .tile { grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: repeat(2, auto); justify-items: start; align-items: center; gap: 0 5px; padding-block: 2px; }
+      .tile .mini { grid-row: span 2; width: 20px; height: 24px; }
+    }
+    @media (max-width: 850px) { .wall { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .wall { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+    @media (max-width: 520px) {
+      .detail-layout { grid-template-columns: 1fr; }
+      .preview.live { height: min(53vh, 420px); }
+    }
+    @media (max-width: 360px) { .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Phone Commander · Bàn điều khiển 100 thiết bị</h1>
+      <div class="header-actions">
+        <span class="badge">Chế độ mô phỏng</span>
+        <a id="exit" class="exit-link" href="/gioi-thieu">Thoát mô phỏng</a>
+      </div>
+    </header>
+    <p class="notice">60 Android và 40 iPhone ảo. Bấm vào một thiết bị để chạm và vuốt riêng trên màn hình mẫu.</p>
+    <div class="toolbar">
+      <button id="connect" class="primary" type="button">Kết nối 100 máy mô phỏng</button>
+      <label>Nhóm điều khiển
+        <select id="group">
+          <option value="all">Tất cả</option>
+          <option value="android">Android</option>
+          <option value="ios">iPhone</option>
+        </select>
+      </label>
+      <button type="button" data-action="settings" disabled>Mở Cài đặt</button>
+      <button type="button" data-action="scroll" disabled>Vuốt lên trong Cài đặt</button>
+      <button type="button" data-action="home" disabled>Về màn hình chính</button>
+    </div>
+    <p id="status" role="status" class="status">Chưa kết nối. Bấm Kết nối để bắt đầu demo.</p>
+    <section id="runtime" class="panel" aria-labelledby="runtime-title" hidden>
+      <h2 id="runtime-title">Đo tải bộ điều phối Agent</h2>
+      <dl class="runtime-metrics">
+        <div><dt>Lệnh ảo đã xử lý</dt><dd id="metric-commands">0</dd></div>
+        <div><dt>Tiến trình song song tối đa</dt><dd id="metric-concurrency">—</dd></div>
+        <div><dt>Gửi lệnh → cập nhật màn hình</dt><dd id="metric-roundtrip">—</dd></div>
+        <div><dt>RAM backend (RSS)</dt><dd id="metric-ram">—</dd></div>
+        <div><dt>Thời gian CPU backend</dt><dd id="metric-cpu">—</dd></div>
+      </dl>
+      <div class="runtime-tests">
+        <button id="stress" type="button" disabled>Chạy 15 lượt thử tải</button>
+        <p id="stress-status" class="muted" role="status">Các lượt thử tải chỉ gửi tới 99 máy mô phỏng.</p>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="wall-title">
+      <div class="summary">
+        <h2 id="wall-title">Màn hình thiết bị</h2>
+        <p class="muted" id="counts"></p>
+      </div>
+      <div id="wall" class="wall"></div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="detail-header">
+      <h2 id="detail-title"></h2>
+      <form method="dialog"><button type="submit" autofocus>Đóng</button></form>
+    </div>
+    <div class="detail-layout">
+      <div id="preview" class="preview"></div>
+      <section class="panel detail-controls" aria-labelledby="control-title">
+        <h2 id="control-title">Điều khiển thiết bị</h2>
+        <p id="detail-hint" class="muted"></p>
+        <div class="actions">
+          <button id="detail-back" type="button">Quay lại</button>
+          <button id="detail-home" type="button">Màn hình chính</button>
+          <button id="detail-scroll" type="button">Vuốt lên</button>
+          <button id="detail-scroll-down" type="button">Vuốt xuống</button>
+          <button type="button" data-key="APP_SWITCH" hidden>Đa nhiệm</button>
+          <button type="button" data-key="POWER" hidden>Nguồn</button>
+          <button type="button" data-key="VOLUME_DOWN" hidden>Giảm âm lượng</button>
+          <button type="button" data-key="VOLUME_UP" hidden>Tăng âm lượng</button>
+        </div>
+        <button id="detail-refresh" type="button" hidden>Làm mới màn hình</button>
+        <p id="detail-feedback" class="muted" role="status"></p>
+      </section>
+    </div>
+  </dialog>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const embedded = params.get('embedded') === '1';
+    const requiresUsb = params.get('usb') === '1' && location.hostname === '127.0.0.1';
+    if (embedded) document.documentElement.classList.add('embedded');
+    const exitLink = document.querySelector('#exit');
+    if (requiresUsb) exitLink.href = '/';
+    else if (embedded || location.protocol === 'file:') exitLink.hidden = true;
+    const devices = Array.from({ length: 100 }, (_, index) => {
+      const platform = index < 60 ? 'android' : 'ios';
+      const number = String(platform === 'android' ? index + 1 : index - 59).padStart(2, '0');
+      const name = `${platform === 'android' ? 'Android' : 'iPhone'} ${number}`;
+      return { id: index, platform, name, screen: 'home', scrolled: false };
+    });
+    const wall = document.querySelector('#wall');
+    const statusLine = document.querySelector('#status');
+    const counts = document.querySelector('#counts');
+    const group = document.querySelector('#group');
+    const connect = document.querySelector('#connect');
+    const batchButtons = [...document.querySelectorAll('[data-action]')];
+    const detail = document.querySelector('#detail');
+    const preview = document.querySelector('#preview');
+    const detailTitle = document.querySelector('#detail-title');
+    const detailHint = document.querySelector('#detail-hint');
+    const feedback = document.querySelector('#detail-feedback');
+    const detailBack = document.querySelector('#detail-back');
+    const detailScroll = document.querySelector('#detail-scroll');
+    const detailScrollDown = document.querySelector('#detail-scroll-down');
+    const detailHome = document.querySelector('#detail-home');
+    const refresh = document.querySelector('#detail-refresh');
+    const keyButtons = [...detail.querySelectorAll('[data-key]')];
+    const detailButtons = [detailBack, detailHome, detailScroll, detailScrollDown, ...keyButtons];
+    const actionNames = { settings: 'Mở Cài đặt', scroll: 'Vuốt lên trong Cài đặt', scrollDown: 'Vuốt xuống trong Cài đặt', home: 'Về màn hình chính', info: 'Mở Thông tin máy' };
+    const screenNames = { home: 'Trang chính', settings: 'Cài đặt', info: 'Thông tin máy' };
+    const screenIcons = { home: '⌂', settings: '⚙', info: 'i' };
+    let connected = false;
+    let usbDevice;
+    let liveView;
+    let pendingFrame;
+    let focusedDevice;
+    let pointerStart;
+    let runtimeId;
+    let runtimeBusy = false;
+    let stressing = false;
+    let runtimeEpoch = 0;
+    let commandsProcessed = 0;
+    const stress = document.querySelector('#stress');
+    const stressStatus = document.querySelector('#stress-status');
+    const usbWaiting = 'Đang chờ Android qua USB. Cắm cáp, bật Gỡ lỗi USB và chấp nhận trên điện thoại để bắt đầu.';
+    const usbConnected = 'Đã kết nối 1 Android qua USB và 99 thiết bị mô phỏng. Bấm ô USB để điều khiển máy thật.';
+    const isLiveSlot = device => Boolean(usbDevice && connected && device === devices[0]);
+
+    const tiles = new Map(devices.map(device => {
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      const mini = document.createElement('span');
+      mini.className = 'mini';
+      mini.setAttribute('aria-hidden', 'true');
+      const name = document.createElement('span');
+      name.className = 'name';
+      const state = document.createElement('span');
+      state.className = 'state';
+      tile.append(mini, name, state);
+      tile.addEventListener('click', () => {
+        if (detail.open) return;
+        stopLiveView();
+        pointerStart = undefined;
+        focusedDevice = device;
+        feedback.textContent = '';
+        detail.showModal();
+        renderDetail();
+      });
+      wall.append(tile);
+      return [device, { tile, mini, name, state }];
+    }));
+
+    function renderTiles(changedDevices) {
+      for (const device of changedDevices) {
+        const { tile, mini, name, state } = tiles.get(device);
+        const live = isLiveSlot(device);
+        tile.className = ['tile', device.platform, live ? 'live' : connected ? device.screen : 'offline', connected && device.scrolled ? 'scrolled' : ''].join(' ');
+        name.textContent = live ? usbDevice.model : device.name;
+        mini.textContent = live ? '●' : connected ? (device.scrolled ? '↑' : screenIcons[device.screen]) : '–';
+        state.textContent = live ? 'USB · Máy thật' : connected ? (device.scrolled ? 'Đã vuốt' : screenNames[device.screen]) : 'Ngắt';
+      }
+    }
+
+    function selectedDevices() {
+      return devices.filter(device => !isLiveSlot(device) && (group.value === 'all' || device.platform === group.value));
+    }
+
+    function renderControls() {
+      const composition = isLiveSlot(devices[0]) ? '1 máy thật · 99 mô phỏng' : 'mô phỏng';
+      counts.textContent = `${connected ? devices.length : 0}/${devices.length} trực tuyến (${composition}) · ${selectedDevices().length} máy mô phỏng trong nhóm`;
+      connect.disabled = (requiresUsb && !usbDevice) || pendingFrame != null;
+      const blocked = !connected || pendingFrame != null || (requiresUsb && (!runtimeId || runtimeBusy || stressing));
+      for (const button of batchButtons) button.disabled = blocked;
+      stress.disabled = blocked;
+    }
+
+    function renderDetail() {
+      const device = focusedDevice;
+      if (isLiveSlot(device)) {
+        if (!liveView) openLiveView();
+        return;
+      }
+      detailTitle.textContent = `${device.name} · Mô phỏng`;
+      detailHint.textContent = {
+        home: 'Chạm vào biểu tượng để thao tác trên máy này.',
+        settings: 'Kéo lên hoặc xuống để xem danh sách cài đặt.',
+        info: 'Bấm Về màn hình chính để trở lại.',
+      }[device.screen];
+      for (const button of [...keyButtons, refresh]) button.hidden = true;
+      preview.className = `preview ${device.platform} ${device.screen}`;
+      const bar = document.createElement('div');
+      bar.className = 'preview-bar';
+      const time = document.createElement('span');
+      time.textContent = device.platform === 'ios' ? '09:41' : '10:24';
+      const platform = document.createElement('span');
+      platform.textContent = device.platform === 'ios' ? 'iOS · Mẫu' : 'Android · Mẫu';
+      bar.append(time, platform);
+      const content = document.createElement('div');
+      content.className = 'preview-content';
+      const indicator = document.createElement('span');
+      indicator.className = 'home-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      preview.replaceChildren(bar, content, indicator);
+
+      detailScroll.disabled = pendingFrame != null || device.screen !== 'settings';
+      detailScrollDown.disabled = detailScroll.disabled;
+      detailHome.disabled = pendingFrame != null || device.screen === 'home';
+      detailBack.disabled = detailHome.disabled;
+      if (device.screen === 'home') {
+        content.classList.add('preview-apps');
+        for (const screen of ['settings', 'info']) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'phone-app';
+          button.dataset.screen = screen;
+          const icon = document.createElement('span');
+          icon.className = 'phone-app-icon';
+          icon.setAttribute('aria-hidden', 'true');
+          icon.textContent = screenIcons[screen];
+          button.append(icon, screenNames[screen]);
+          button.addEventListener('click', () => runDetail(screen));
+          content.append(button);
+        }
+      } else {
+        const title = document.createElement('h2');
+        title.className = 'preview-heading';
+        title.textContent = screenNames[device.screen];
+        content.append(title);
+        const rows = device.screen === 'info'
+          ? [device.name, device.platform === 'ios' ? 'Nền tảng iOS' : 'Nền tảng Android', 'Thiết bị mô phỏng']
+          : device.scrolled ? ['Màn hình', 'Trợ năng', 'Giới thiệu thiết bị'] : ['Wi-Fi', 'Bluetooth', 'Thông báo'];
+        for (const label of rows) {
+          const row = document.createElement('p');
+          row.className = 'preview-row';
+          row.textContent = label;
+          content.append(row);
+        }
+      }
+    }
+
+    function openLiveView() {
+      const image = document.createElement('img');
+      image.alt = 'Màn hình trực tiếp của thiết bị USB';
+      image.hidden = true;
+      const placeholder = document.createElement('p');
+      placeholder.className = 'live-placeholder';
+      placeholder.textContent = 'Đang lấy ảnh màn hình…';
+      liveView = {
+        path: `/api/devices/${encodeURIComponent(usbDevice.serial)}`,
+        controller: new AbortController(),
+        image,
+        placeholder,
+        busy: false,
+      };
+      detailTitle.textContent = `${usbDevice.model} · USB`;
+      detailHint.textContent = 'Bấm để chạm, kéo để vuốt trên màn hình. Có thể dùng các phím bên dưới.';
+      preview.className = 'preview live';
+      preview.replaceChildren(image, placeholder);
+      for (const button of [...detailButtons, refresh]) {
+        button.hidden = false;
+        button.disabled = false;
+      }
+      void refreshLiveScreen(liveView);
+    }
+
+    function stopLiveView() {
+      if (!liveView) return;
+      liveView.controller.abort();
+      clearTimeout(liveView.timer);
+      if (liveView.image.src) URL.revokeObjectURL(liveView.image.src);
+      liveView = undefined;
+    }
+
+    async function refreshLiveScreen(view, again = false) {
+      if (!view || view !== liveView || !detail.open) return;
+      clearTimeout(view.timer);
+      if (view.loading) {
+        view.refreshQueued ||= again;
+        return;
+      }
+      view.loading = true;
+      let imageUrl;
+      try {
+        const signal = AbortSignal.any([view.controller.signal, AbortSignal.timeout(12000)]);
+        const response = await fetch(`${view.path}/screenshot?width=720`, { cache: 'no-store', signal });
+        if (!response.ok) throw Error('Không lấy được ảnh màn hình. Kiểm tra cáp và quyền Gỡ lỗi USB.');
+        imageUrl = URL.createObjectURL(await response.blob());
+        const frame = new Image();
+        frame.src = imageUrl;
+        await frame.decode();
+        if (view !== liveView) return;
+        if (view.image.src) URL.revokeObjectURL(view.image.src);
+        frame.alt = view.image.alt;
+        view.image.replaceWith(frame);
+        view.image = frame;
+        imageUrl = undefined;
+        view.placeholder.hidden = true;
+      } catch {
+        if (view === liveView) {
+          view.image.hidden = true;
+          view.placeholder.hidden = false;
+          view.placeholder.textContent = 'Không lấy được ảnh màn hình. Kiểm tra cáp và quyền Gỡ lỗi USB.';
+        }
+      } finally {
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        view.loading = false;
+        if (view === liveView) {
+          const delay = view.refreshQueued ? 0 : 4000;
+          view.refreshQueued = false;
+          view.timer = setTimeout(() => void refreshLiveScreen(view), delay);
+        }
+      }
+    }
+
+    async function sendLiveControl(payload) {
+      const view = liveView;
+      if (!view || !detail.open || view.busy) return;
+      view.busy = true;
+      for (const button of detailButtons) button.disabled = true;
+      feedback.textContent = 'Đang gửi thao tác…';
+      try {
+        const signal = AbortSignal.any([view.controller.signal, AbortSignal.timeout(12000)]);
+        const response = await fetch(`${view.path}/control`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal,
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw Error(result.error || 'Máy chưa nhận được thao tác.');
+        if (view === liveView) feedback.textContent = 'Đã gửi thao tác.';
+      } catch (error) {
+        if (view === liveView) feedback.textContent = error.name === 'TimeoutError'
+          ? 'Chưa xác nhận được thao tác. Hãy kiểm tra màn hình trước khi thử lại.'
+          : error.message;
+      } finally {
+        if (view === liveView) {
+          view.busy = false;
+          for (const button of detailButtons) button.disabled = false;
+          void refreshLiveScreen(view, true);
+        }
+      }
+    }
+
+    function imageBounds(image) {
+      if (image.hidden || !image.naturalWidth) return;
+      const rect = image.getBoundingClientRect();
+      const scale = Math.min(rect.width / image.naturalWidth, rect.height / image.naturalHeight);
+      const width = image.naturalWidth * scale;
+      const height = image.naturalHeight * scale;
+      return { width, height, left: rect.left + (rect.width - width) / 2, top: rect.top + (rect.height - height) / 2 };
+    }
+
+    function screenPoint(event, bounds) {
+      return { x: (event.clientX - bounds.left) / bounds.width, y: (event.clientY - bounds.top) / bounds.height };
+    }
+
+    function runDetail(action) {
+      if (detail.open && focusedDevice && !isLiveSlot(focusedDevice)) run(action, [focusedDevice], true);
+    }
+
+    function run(action, targets, individual = false) {
+      if ((!connected && !individual) || pendingFrame != null) return;
+      if (requiresUsb && connected) {
+        if (!runtimeId || runtimeBusy || stressing || !targets.length) return;
+        void dispatch(action, targets).catch(error => {
+          statusLine.textContent = error.message;
+        });
+        return;
+      }
+      pendingFrame = requestAnimationFrame(() => {
+        const shift = action === 'scroll' || action === 'scrollDown';
+        const screen = shift ? 'settings' : action;
+        const scrolled = action === 'scroll';
+        const changed = [];
+        let accepted = 0;
+        for (const device of targets) {
+          if (shift && device.screen !== 'settings') continue;
+          accepted += 1;
+          if (device.screen === screen && device.scrolled === scrolled) continue;
+          device.screen = screen;
+          device.scrolled = scrolled;
+          changed.push(device);
+        }
+        if (connected) {
+          renderTiles(changed);
+          const skipped = targets.length - accepted;
+          statusLine.textContent = `${actionNames[action]} · ${accepted}/${targets.length} máy nhận lệnh mô phỏng · ${changed.length} màn hình cập nhật cùng lượt${skipped ? ` · ${skipped} máy chưa mở Cài đặt` : ''}.`;
+        }
+        pendingFrame = undefined;
+        renderControls();
+        if (detail.open) renderDetail();
+      });
+      renderControls();
+    }
+
+    async function requestRuntime(body) {
+      const response = await fetch('/api/agent-demo', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
+      });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || 'Bộ điều phối demo không phản hồi.');
+      return result;
+    }
+
+    function metric(name, value) {
+      document.querySelector('#metric-' + name).textContent = value;
+    }
+
+    async function startRuntime(epoch) {
+      try {
+        const { runId, concurrency } = await requestRuntime({ type: 'start' });
+        if (epoch !== runtimeEpoch) return;
+        runtimeId = runId;
+        metric('concurrency', concurrency);
+      } catch (error) {
+        if (epoch === runtimeEpoch) statusLine.textContent = error.message;
+      } finally {
+        if (epoch === runtimeEpoch) renderControls();
+      }
+    }
+
+    async function dispatch(action, targets) {
+      const epoch = runtimeEpoch;
+      const start = performance.now();
+      runtimeBusy = true;
+      renderControls();
+      try {
+        const result = await requestRuntime({ type: 'command', runId: runtimeId, action, targets: targets.map(device => device.id) });
+        if (epoch !== runtimeEpoch) return;
+        const changed = [];
+        for (const step of result.steps) {
+          const device = devices[step.id];
+          device.screen = step.screen;
+          device.scrolled = step.scrolled;
+          if (step.changed) changed.push(device);
+        }
+        renderTiles(changed);
+        if (detail.open) renderDetail();
+        const elapsed = performance.now() - start;
+        commandsProcessed += result.steps.length;
+        metric('commands', commandsProcessed.toLocaleString('vi-VN'));
+        metric('roundtrip', elapsed.toFixed(1) + ' ms');
+        metric('ram', result.backendRssMiB + ' MiB');
+        metric('cpu', result.backendCpuMs.toFixed(1) + ' ms');
+        const accepted = result.steps.filter(step => step.accepted).length;
+        statusLine.textContent = `${actionNames[action]} · ${accepted}/${targets.length} máy nhận lệnh mô phỏng · ${changed.length} màn hình cập nhật · backend ${result.elapsedMs.toFixed(1)} ms${result.failures ? ` · ${result.failures} lỗi` : ''}.`;
+        return elapsed;
+      } finally {
+        if (epoch === runtimeEpoch) {
+          runtimeBusy = false;
+          renderControls();
+        }
+      }
+    }
+
+    stress.addEventListener('click', async () => {
+      if (!runtimeId || runtimeBusy || stressing) return;
+      const epoch = runtimeEpoch;
+      const targets = devices.slice(1);
+      const actions = Array.from({ length: 5 }, () => ['settings', 'scroll', 'home']).flat();
+      const timings = [];
+      stressing = true;
+      renderControls();
+      try {
+        for (const action of actions) {
+          if (epoch !== runtimeEpoch) return;
+          const duration = await dispatch(action, targets);
+          if (epoch !== runtimeEpoch) return;
+          timings.push(duration);
+          stressStatus.textContent = `Đã chạy ${timings.length}/${actions.length} lượt trên ${targets.length} máy mô phỏng.`;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        timings.sort((first, second) => first - second);
+        stressStatus.textContent = `Hoàn thành ${actions.length} lượt. P95 gửi lệnh → cập nhật màn hình ${timings[Math.ceil(timings.length * .95) - 1].toFixed(1)} ms.`;
+      } catch (error) {
+        if (epoch === runtimeEpoch) stressStatus.textContent = error.message;
+      } finally {
+        if (epoch === runtimeEpoch) {
+          stressing = false;
+          renderControls();
+        }
+      }
+    });
+
+    function setConnected(next, message) {
+      connected = next;
+      runtimeEpoch += 1;
+      runtimeId = undefined;
+      runtimeBusy = false;
+      stressing = false;
+      commandsProcessed = 0;
+      if (requiresUsb) {
+        metric('commands', '0');
+        for (const name of ['concurrency', 'roundtrip', 'ram', 'cpu']) metric(name, '—');
+        stressStatus.textContent = 'Các lượt thử tải chỉ gửi tới 99 máy mô phỏng.';
+        if (next) void startRuntime(runtimeEpoch);
+      }
+      if (pendingFrame != null) {
+        cancelAnimationFrame(pendingFrame);
+        pendingFrame = undefined;
+      }
+      for (const device of devices) {
+        device.screen = 'home';
+        device.scrolled = false;
+      }
+      connect.textContent = connected ? 'Dừng demo' : requiresUsb ? 'Bắt đầu demo khi có USB' : 'Kết nối 100 máy mô phỏng';
+      statusLine.textContent = message;
+      renderTiles(devices);
+      renderControls();
+      if (detail.open) renderDetail();
+    }
+
+    async function monitorUsb() {
+      let next;
+      try {
+        const response = await fetch('/api/devices', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+        const result = await response.json();
+        if (response.ok && Array.isArray(result.devices)) {
+          const candidates = result.devices.filter(device =>
+            device?.connectionType === 'USB' && device.status === 'device' &&
+            typeof device.serial === 'string' && /^[a-z0-9][\w.-]{0,127}$/i.test(device.serial) && !/^emulator-/i.test(device.serial));
+          next = candidates.find(device => device.serial === usbDevice?.serial) ?? candidates[0];
+        }
+      } catch { /* Keep the demo paused while the local connection is unavailable. */ }
+      if (next?.serial !== usbDevice?.serial) {
+        closeUsbSlot();
+        usbDevice = next && { serial: next.serial, model: next.model || 'Android qua USB' };
+        setConnected(Boolean(usbDevice), usbDevice ? usbConnected : usbWaiting);
+      }
+      setTimeout(monitorUsb, 2000);
+    }
+
+    function closeUsbSlot() {
+      if (detail.open && focusedDevice === devices[0]) {
+        stopLiveView();
+        pointerStart = undefined;
+        detail.close();
+      }
+    }
+
+    connect.addEventListener('click', () => {
+      if (requiresUsb && !usbDevice) return;
+      if (requiresUsb) closeUsbSlot();
+      setConnected(!connected, connected ? 'Đã dừng demo.' : requiresUsb ? usbConnected : 'Đã kết nối mô phỏng 60 Android và 40 iPhone.');
+    });
+    group.addEventListener('change', renderControls);
+    for (const button of batchButtons) {
+      button.addEventListener('click', () => run(button.dataset.action, selectedDevices()));
+    }
+    const bindDetailAction = (button, simulated, payload) => button.addEventListener('click', () => {
+      if (liveView) void sendLiveControl(payload);
+      else runDetail(simulated);
+    });
+    detailBack.addEventListener('click', () => {
+      if (liveView) void sendLiveControl({ action: 'key', keycode: 'BACK' });
+      else runDetail(focusedDevice.screen === 'info' ? 'home' : focusedDevice.scrolled ? 'scrollDown' : 'home');
+    });
+    bindDetailAction(detailHome, 'home', { action: 'key', keycode: 'HOME' });
+    bindDetailAction(detailScroll, 'scroll', { action: 'swipe', direction: 'up' });
+    bindDetailAction(detailScrollDown, 'scrollDown', { action: 'swipe', direction: 'down' });
+    refresh.addEventListener('click', () => void refreshLiveScreen(liveView, true));
+    for (const button of keyButtons) {
+      button.addEventListener('click', () => void sendLiveControl({ action: 'key', keycode: button.dataset.key }));
+    }
+    preview.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      if (liveView) {
+        if (liveView.busy) return;
+        const bounds = imageBounds(liveView.image);
+        if (!bounds?.width || !bounds.height) return;
+        const start = screenPoint(event, bounds);
+        if (start.x < 0 || start.x > 1 || start.y < 0 || start.y > 1) return;
+        pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY, bounds, start };
+      } else if (focusedDevice?.screen === 'settings') {
+        pointerStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      }
+    });
+    preview.addEventListener('pointermove', event => {
+      if (pointerStart?.id === event.pointerId && Math.hypot(pointerStart.x - event.clientX, pointerStart.y - event.clientY) > 12 && !preview.hasPointerCapture(event.pointerId)) {
+        preview.setPointerCapture(event.pointerId);
+      }
+    });
+    preview.addEventListener('pointerup', event => {
+      if (pointerStart?.id !== event.pointerId) return;
+      const start = pointerStart;
+      pointerStart = undefined;
+      if (liveView && start.bounds) {
+        const end = screenPoint(event, start.bounds);
+        const clamp = value => Math.max(0, Math.min(1, value));
+        const x = clamp(end.x);
+        const y = clamp(end.y);
+        if (Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 12) {
+          void sendLiveControl({ action: 'tap', xPct: x, yPct: y });
+        } else {
+          void sendLiveControl({ action: 'swipe', x1Pct: start.start.x, y1Pct: start.start.y, x2Pct: x, y2Pct: y, durationMs: 280 });
+        }
+        return;
+      }
+      const distance = start.y - event.clientY;
+      if (distance > 28) runDetail('scroll');
+      else if (distance < -28) runDetail('scrollDown');
+    });
+    preview.addEventListener('pointercancel', () => { pointerStart = undefined; });
+    preview.addEventListener('pointerleave', event => {
+      if (pointerStart?.id === event.pointerId && !preview.hasPointerCapture(event.pointerId)) pointerStart = undefined;
+    });
+    preview.addEventListener('lostpointercapture', () => { pointerStart = undefined; });
+    detail.addEventListener('close', () => {
+      if (detail.open) return;
+      pointerStart = undefined;
+      stopLiveView();
+    });
+    if (requiresUsb) {
+      document.querySelector('#runtime').hidden = false;
+      document.querySelector('.notice').textContent = 'Cắm một Android qua USB để mở bàn 100 ô. Bấm ô USB để điều khiển máy thật, hoặc chọn một trong 99 ô mô phỏng. Lệnh nhóm áp dụng cho các ô mô phỏng.';
+      setConnected(false, usbWaiting);
+      void monitorUsb();
+    } else {
+      renderTiles(devices);
+      renderControls();
+    }
+  </script>
+</body>
+</html>

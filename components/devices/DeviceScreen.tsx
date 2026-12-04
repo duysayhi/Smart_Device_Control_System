@@ -17,11 +17,15 @@ import {
 } from 'lucide-react';
 import { Device } from '@/types/device';
 import { cn } from '@/lib/utils';
+import { computeContainedImageCoords } from '@/lib/devices/control-schema';
 
 interface DeviceScreenProps {
   device: Device;
   interactive?: boolean;
   onTap?: () => void;
+  onDirectTap?: (xPct: number, yPct: number) => void;
+  onDirectSwipe?: (x1Pct: number, y1Pct: number, x2Pct: number, y2Pct: number) => void;
+  screenshotOverrideUrl?: string;
   className?: string;
 }
 
@@ -29,19 +33,84 @@ export const DeviceScreen: React.FC<DeviceScreenProps> = ({
   device,
   interactive = false,
   onTap,
+  onDirectTap,
+  onDirectSwipe,
+  screenshotOverrideUrl,
   className
 }) => {
   const [failedUrl, setFailedUrl] = React.useState<string>();
-  const screenshotFailed = Boolean(device.screenshotUrl && failedUrl === device.screenshotUrl);
+  const [tapMarker, setTapMarker] = React.useState<{ xPct: number; yPct: number; id: number } | null>(null);
+  const [naturalSize, setNaturalSize] = React.useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const surfaceRef = React.useRef<HTMLDivElement | null>(null);
+  const pointerStartRef = React.useRef<{ xPct: number; yPct: number; clientX: number; clientY: number } | null>(null);
+
+  const effectiveScreenshotUrl = screenshotOverrideUrl || device.screenshotUrl;
+  const screenshotFailed = Boolean(effectiveScreenshotUrl && failedUrl === effectiveScreenshotUrl);
   const isOffline = device.status === 'OFFLINE' || device.status === 'UNAUTHORIZED';
   const isExecuting = device.status === 'EXECUTING';
+  const hasDirectControl = Boolean(onDirectTap || onDirectSwipe);
+
+  const getRelative = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return null;
+    const coords = computeContainedImageCoords(e.clientX, e.clientY, rect, naturalSize.w, naturalSize.h);
+    if (!coords) return null;
+    return {
+      xPct: coords.xPct,
+      yPct: coords.yPct,
+      clientX: e.clientX,
+      clientY: e.clientY,
+    };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!hasDirectControl || isOffline) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    const rel = getRelative(e);
+    if (rel) pointerStartRef.current = rel;
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!hasDirectControl || isOffline) return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    if (!start) return;
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    const end = getRelative(e) ?? {
+      xPct: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+      yPct: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+      clientX: e.clientX,
+      clientY: e.clientY,
+    };
+    const dist = Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY);
+    if (dist < 14) {
+      setTapMarker({ xPct: end.xPct, yPct: end.yPct, id: Date.now() });
+      onDirectTap?.(end.xPct, end.yPct);
+    } else {
+      onDirectSwipe?.(start.xPct, start.yPct, end.xPct, end.yPct);
+    }
+  };
 
   return (
     <div 
-      onClick={onTap}
+      onClick={hasDirectControl ? undefined : onTap}
       className={cn(
         "relative w-full aspect-[9/19.5] bg-slate-950 rounded-[28px] p-2.5 shadow-inner border-4 border-slate-800 flex flex-col justify-between overflow-hidden select-none transition-all",
-        interactive && "cursor-pointer hover:border-indigo-500/50",
+        interactive && !hasDirectControl && "cursor-pointer hover:border-zinc-500",
+        hasDirectControl && "border-zinc-950",
         className
       )}
     >
@@ -49,7 +118,7 @@ export const DeviceScreen: React.FC<DeviceScreenProps> = ({
       <div className="relative w-full h-full bg-slate-900 rounded-[20px] overflow-hidden flex flex-col text-white font-sans">
         
         {/* Hardware Notch / Dynamic Island / Punch Hole */}
-        <div className={`absolute top-1.5 left-1/2 -translate-x-1/2 z-30 ${device.screenshotUrl ? 'hidden' : ''}`}>
+        <div className={`absolute top-1.5 left-1/2 -translate-x-1/2 z-30 ${effectiveScreenshotUrl ? 'hidden' : ''}`}>
           {device.platform === 'ios' ? (
             // Dynamic Island
             <div className="w-20 h-4 bg-black rounded-full flex items-center justify-between px-2 shadow-sm">
@@ -63,7 +132,7 @@ export const DeviceScreen: React.FC<DeviceScreenProps> = ({
         </div>
 
         {/* Status Bar */}
-        <div className={`h-6 px-3.5 pt-1 flex items-center justify-between text-[10px] text-slate-300 font-medium z-20 shrink-0 ${device.screenshotUrl ? 'hidden' : ''}`}>
+        <div className={`h-6 px-3.5 pt-1 flex items-center justify-between text-[10px] text-slate-300 font-medium z-20 shrink-0 ${effectiveScreenshotUrl ? 'hidden' : ''}`}>
           <span>{device.platform === 'ios' ? '9:41' : '10:24'}</span>
           <div className="flex items-center gap-1.5">
             <Wifi className="w-3 h-3 text-slate-300" />
@@ -74,21 +143,44 @@ export const DeviceScreen: React.FC<DeviceScreenProps> = ({
           </div>
         </div>
 
-        {/* Main Display Body (Simulating App UI) */}
-        <div className="flex-1 relative overflow-hidden flex flex-col bg-slate-900">
-          {device.screenshotUrl && !screenshotFailed ? (
+        {/* Main Display Body (Simulating App UI or Live Mouse-Interactive ADB Screen) */}
+        <div
+          ref={surfaceRef}
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          className={cn(
+            "flex-1 relative overflow-hidden flex flex-col bg-slate-900",
+            hasDirectControl && !isOffline && "cursor-crosshair touch-none"
+          )}
+        >
+          {effectiveScreenshotUrl && !screenshotFailed ? (
             <Image
-              src={device.screenshotUrl}
+              src={effectiveScreenshotUrl}
               alt={`Màn hình thật của ${device.name}`}
-              fill unoptimized sizes="260px"
-              className="absolute inset-0 h-full w-full object-contain bg-black"
-              onError={() => setFailedUrl(device.screenshotUrl)}
+              fill unoptimized sizes="280px"
+              draggable={false}
+              className="absolute inset-0 h-full w-full object-contain bg-black pointer-events-none"
+              onLoad={(e) => {
+                const img = e.currentTarget;
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setNaturalSize({ w: img.naturalWidth, h: img.naturalHeight });
+                }
+              }}
+              onError={() => setFailedUrl(effectiveScreenshotUrl)}
             />
           ) : device.isLive ? (
             <div className="flex flex-1 items-center justify-center p-3 text-center text-[10px] text-slate-400">
               Không đọc được ảnh màn hình ADB
             </div>
           ) : renderAppContent(device)}
+
+          {tapMarker && hasDirectControl && (
+            <span
+              key={tapMarker.id}
+              style={{ left: `${tapMarker.xPct * 100}%`, top: `${tapMarker.yPct * 100}%` }}
+              className="pointer-events-none absolute z-30 -ml-3 -mt-3 h-6 w-6 border-2 border-white outline-2 outline-black"
+            />
+          )}
 
           {/* Executing Overlay Indicator */}
           {isExecuting && !device.isLive && (

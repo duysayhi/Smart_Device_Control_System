@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Trình duyệt
+  participant P1 as API xác thực
+  participant P2 as WebAuthn
+  participant P3 as Cơ sở dữ liệu
+  P0->>P1: Yêu cầu challenge
+  P1-->>P0: Options xác thực
+  P0->>P2: Yêu cầu xác thực
+  P2-->>P0: Assertion đã ký
+  P0->>P1: Gửi assertion
+  P1->>P3: Đọc credential và cập nhật phiên
+  P1-->>P0: Kết quả và cookie phiên

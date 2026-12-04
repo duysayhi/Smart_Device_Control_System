@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Cài đặt Phone Commander</title>
+  <link rel="stylesheet" href="setup.css">
+  <script src="setup.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Cài đặt kết nối</h1>
+    <form id="connection-form">
+      <section>
+        <label for="key">Khóa Gemini API</label>
+        <input type="password" id="key" autocomplete="off" maxlength="512" placeholder="Dán khóa từ Google AI Studio">
+        <p id="key-status"></p>
+        <button id="google" type="button" class="text-button">Mở Google AI Studio</button>
+      </section>
+      <section>
+        <label for="adb">Kết nối Android</label>
+        <p id="android-status"></p>
+        <details>
+          <summary>Tùy chọn nâng cao</summary>
+          <div class="file-picker"><input id="adb" aria-label="Đường dẫn ADB tùy chỉnh" readonly placeholder="Dùng công cụ đi kèm"><button id="choose" type="button">Chọn ADB</button></div>
+          <button id="reset-adb" type="button" class="text-button">Dùng mặc định</button>
+          <button id="android" type="button" class="text-button">Tải Platform-Tools</button>
+        </details>
+      </section>
+      <p id="error" role="alert"></p>
+      <div class="actions"><button id="later" type="button">Để sau</button><button id="save" type="submit">Lưu và mở lại</button></div>
+    </form>
+  </main>
+</body>
+</html>

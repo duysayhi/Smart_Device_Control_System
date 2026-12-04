@@ -18,7 +18,14 @@ Giữ nguyên chữ có dấu trong label và text. TikTok: android_package "com
 Ví dụ: "mở tíc tóc trên cả dàn rồi lướt lên, riêng ai phôn 1 thì bấm đăng nhập và gõ xin chào"
 {"intent_summary":"Mở TikTok và lướt lên trên tất cả; riêng iPhone 1 bấm Đăng nhập và gõ chữ","target_platform":"ALL","target_scope":"ALL","target_ids":[],"execution_mode":"PARALLEL","actions":[{"step":1,"action_type":"OPEN_APP","params":{"app_name":"TikTok","android_package":"com.zhiliaoapp.musically","ios_bundle_id":"com.zhiliaoapp.musically"}},{"step":2,"action_type":"SWIPE","params":{"direction":"UP","duration_ms":300}}],"device_overrides":[{"target_ids":["ios_1"],"actions":[{"step":1,"action_type":"TAP","params":{"label":"đăng nhập"}},{"step":2,"action_type":"INPUT_TEXT","params":{"text":"xin chào","press_enter":false}}]}],"need_confirmation":false}`;
 
-export interface LlmClient { complete(system: string, user: string): Promise<string> }
+export interface LlmOptions {
+  numPredict: number;
+  signal?: AbortSignal;
+  schema?: Record<string, unknown>;
+  image?: { mimeType: string; data: string };
+  audio?: { mimeType: 'audio/wav'; data: string };
+}
+export interface LlmClient { complete(system: string, user: string, options?: LlmOptions): Promise<string> }
 
 export class OllamaClient implements LlmClient {
   readonly baseUrl: string; readonly model: string; readonly timeoutMs: number;
@@ -36,10 +43,12 @@ export class OllamaClient implements LlmClient {
       return names.some((n: string) => n === this.model || n.split(':')[0] === this.model);
     } catch { return false; }
   }
-  async complete(system: string, user: string) {
+  async complete(system: string, user: string, options?: LlmOptions) {
+    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const signal = options?.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
     const res = await fetch(`${this.baseUrl}/api/chat`, {
-      method: 'POST', signal: AbortSignal.timeout(this.timeoutMs), headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model: this.model, stream: false, format: 'json', options: { temperature: 0 },
+      method: 'POST', signal, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: this.model, stream: false, format: 'json', options: { temperature: 0, ...(options && { num_predict: options.numPredict }) },
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }] }),
     });
     if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
@@ -68,6 +77,7 @@ const APPS: { key: string; name: string; re: RegExp; android: string; ios: strin
   { key: 'camera', name: 'Camera', re: /\b(camera|may anh|chup hinh)\b/, android: 'com.android.camera', ios: 'com.apple.camera' },
 ];
 const findApp = (s: string) => APPS.find(a => a.re.test(s));
+export const voiceAppDirectory = APPS.map(({ name, android, ios }) => ({ name, android, ios }));
 
 const IOS_RE = /\b(?:ai\s?(?:phone|phon|fone|fon)|iphone|ipad|ios|tao)\b/;
 const AND_RE = /\b(?:an\s?do\s?roi|an\s?droi|an\s?dro\s?id|android|androi|samsung|xiaomi|oppo|redmi|pixel|ando)\b/;

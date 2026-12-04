@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Operator
+  participant P1 as Dashboard
+  participant P2 as Control API
+  participant P3 as Thiết bị
+  P0->>P1: Chọn đúng màn hình và điểm chạm
+  P1->>P2: Gửi tọa độ 0–1 theo serial
+  P2->>P3: Kiểm phạm vi và gửi tap
+  P3-->>P2: Kết quả transport
+  P2-->>P1: Phản hồi thao tác
+  P1->>P3: Yêu cầu ảnh mới qua API
+  P3-->>P1: Ảnh để hậu kiểm

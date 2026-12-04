@@ -10,6 +10,7 @@ const net = require("node:net");
 // ===============================
 
 const projectDir = path.resolve(__dirname, "..");
+require('@next/env').loadEnvConfig(projectDir, true);
 const homeDir = os.homedir();
 const logDir = path.join(projectDir, ".dev-logs");
 
@@ -223,8 +224,7 @@ async function main() {
     "================================="
   );
 
-  // 1. OLLAMA
-  await ensureService({
+  if (process.env.AI_PROVIDER === 'local') await ensureService({
     name: "ollama",
     port: 11434,
     command: "ollama serve",
@@ -254,7 +254,7 @@ async function main() {
 
   // 3. NEXT.JS
   console.log(
-    "\n[OK] Ollama va Appium da san sang"
+    "\n[OK] Appium da san sang"
   );
 
   console.log(

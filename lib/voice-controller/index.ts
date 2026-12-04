@@ -40,12 +40,12 @@ export { OllamaClient };
  */
 export function createRealVoiceController(o: {
   llm?: LlmClient; adbPath?: string; adbServerPort?: number; wdaBasePort?: number; probeWdaPorts?: number; iosToolTimeoutMs?: number;
-  stepTimeoutMs?: number; autoForward?: boolean;
+  stepTimeoutMs?: number; autoForward?: boolean; parserMode?: 'auto' | 'llm' | 'rules'; wdaEndpoints?: number[];
 } = {}): VoiceController {
   const adbPath = o.adbPath ?? resolveAdbPath();
   const runner = new RealCommandRunner(o.adbServerPort ? { env: { ANDROID_ADB_SERVER_PORT: String(o.adbServerPort) } as unknown as NodeJS.ProcessEnv } : {});
   const http = new RealHttpClient();
-  const deviceManager = new DeviceManager({ mock: false, runner, http, adbPath, wdaBasePort: o.wdaBasePort, probeWdaPorts: o.probeWdaPorts ?? 4, iosToolTimeoutMs: o.iosToolTimeoutMs, autoForward: o.autoForward ?? false });
+  const deviceManager = new DeviceManager({ mock: false, runner, http, adbPath, wdaBasePort: o.wdaBasePort, probeWdaPorts: o.probeWdaPorts ?? 4, wdaEndpoints: o.wdaEndpoints, iosToolTimeoutMs: o.iosToolTimeoutMs, autoForward: o.autoForward ?? false });
   const executor = new CrossPlatformExecutor(deviceManager, { drivers: { ANDROID: new AndroidDriver(runner, adbPath), IOS: new IosDriver(http) }, stepTimeoutMs: o.stepTimeoutMs });
-  return { deviceManager, parser: new VoiceIntentParser({ llm: o.llm }), executor };
+  return { deviceManager, parser: new VoiceIntentParser({ llm: o.llm, mode: o.parserMode }), executor };
 }

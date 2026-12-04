@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Giao diện
+  participant P1 as API Provider
+  participant P2 as Cấu hình
+  participant P3 as LLM
+  P0->>P1: Yêu cầu đọc metadata
+  P1->>P2: Đọc cấu hình có phạm vi
+  P1-->>P0: Trả maskedKey
+  P0->>P1: Lưu lựa chọn model
+  P1->>P2: Lưu cấu hình
+  P1->>P3: Request theo năng lực
+  P3-->>P1: Quyết định có cấu trúc

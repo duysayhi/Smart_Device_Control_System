@@ -2,9 +2,7 @@
 
 import React from 'react';
 import { 
-  Eye, 
   Maximize2, 
-  MoreVertical, 
   Battery, 
   Wifi, 
   Usb, 
@@ -137,30 +135,14 @@ export const DeviceCard: React.FC<DeviceCardProps> = ({
       </div>
 
       {/* Phần C: Thanh thao tác nhanh */}
-      <div className="p-2.5 flex items-center justify-between gap-1 bg-white">
-        <div className="flex items-center gap-1.5 flex-1">
-          <button
-            onClick={() => onOpenDetail(device)}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition"
-          >
-            <Eye className="w-3.5 h-3.5 text-slate-500" />
-            <span>Xem</span>
-          </button>
-
-          <button
-            onClick={() => onOpenDetail(device)}
-            title="Phóng to màn hình"
-            className="p-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 rounded-lg transition"
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
+      <div className="p-2.5 flex items-center justify-between gap-1.5 bg-white">
         <button
-          title="Tùy chọn khác"
-          className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition"
+          type="button"
+          onClick={() => onOpenDetail(device)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-bold uppercase text-white bg-zinc-950 hover:bg-zinc-800 border border-zinc-950 transition"
         >
-          <MoreVertical className="w-4 h-4" />
+          <Maximize2 className="w-3.5 h-3.5" />
+          <span>Điều khiển riêng</span>
         </button>
       </div>
     </div>

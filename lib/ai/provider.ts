@@ -1,11 +1,14 @@
 import { z } from 'zod';
 import type { ActionPlan } from '../validators/action-plan.schema';
+import { GeminiClient, GeminiHttpError } from '../voice-controller/cloud.ts';
 
-export type AIProvider = 'local' | 'openai' | 'hybrid';
+export type AIProvider = 'local' | 'openai' | 'hybrid' | 'gemini';
 export function aiSettings() {
-  const provider = z.enum(['local', 'openai', 'hybrid']).parse(process.env.AI_PROVIDER ?? 'local');
+  const provider = z.enum(['local', 'openai', 'hybrid', 'gemini']).parse(process.env.AI_PROVIDER ?? 'local');
+  const gemini = provider === 'gemini' ? new GeminiClient() : undefined;
   return { provider, localModel: process.env.OLLAMA_MODEL ?? 'phone-commander',
-    cloudModel: process.env.OPENAI_REASONING_MODEL ?? 'gpt-6.1-sol', cloudConfigured: Boolean(process.env.OPENAI_API_KEY?.trim()) };
+    cloudModel: gemini?.model ?? process.env.OPENAI_REASONING_MODEL ?? 'gpt-6.1-sol',
+    cloudConfigured: gemini?.isConfigured ?? Boolean(process.env.OPENAI_API_KEY?.trim()) };
 }
 export function reasoningModel() {
   const config = aiSettings(); return config.provider === 'local' ? config.localModel : config.cloudModel;
@@ -62,6 +65,19 @@ export interface ChatRequest {
 }
 export async function reasoningFetch(body: ChatRequest, signal?: AbortSignal, fetcher: typeof fetch = fetch): Promise<Response> {
   const config = aiSettings();
+  if (config.provider === 'gemini') {
+    if (!config.cloudConfigured) return Response.json({ error: 'Chưa cấu hình GEMINI_API_KEY trên máy chủ.' }, { status: 503 });
+    const gemini = new GeminiClient({ fetcher });
+    const { $schema: _dialect, ...schema } = body.format;
+    try {
+      const content = await gemini.complete(body.messages.find(message => message.role === 'system')?.content ?? '',
+        body.messages.find(message => message.role === 'user')?.content ?? '', { schema, signal, numPredict: body.options?.num_predict ?? 1024 });
+      return Response.json({ message: { content }, provider: 'gemini', model: gemini.model });
+    } catch (error) {
+      if (error instanceof GeminiHttpError) return Response.json({ error: error.message }, { status: error.status });
+      throw error;
+    }
+  }
   if (config.provider === 'local') {
     const base = new URL(process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434');
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password) throw new Error('Invalid Ollama URL.');

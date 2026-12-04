@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Sparkles, Play, Square, Bot, ChevronDown, Loader2, RefreshCw } from 'lucide-react';
+import { Play, Square, Bot, ChevronDown, Loader2, RefreshCw } from 'lucide-react';
 import { PlanStatus } from '@/types/command';
 import { AndroidAdbDevice } from '@/types/device';
 import { SAMPLE_COMMANDS } from '@/lib/mock-data';
@@ -48,9 +48,6 @@ export const CommandInput: React.FC<CommandInputProps> = ({
       {/* Header Panel */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
-            <Sparkles className="w-4 h-4" />
-          </div>
           <div>
             <h3 className="text-sm font-bold text-slate-900 leading-none">
               Điều khiển bằng câu lệnh

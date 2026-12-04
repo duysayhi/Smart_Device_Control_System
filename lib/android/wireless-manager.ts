@@ -6,6 +6,7 @@ import { acquireDeviceLock, readDeviceOwnership } from './appium/session-manager
 import { readTransportIdentity, transportMode } from './transport-identity';
 import { readWirelessRecords, saveWirelessRecord, type WirelessDeviceRecord } from './wireless-store';
 import { WirelessIp, WirelessPort, wirelessEndpoint } from './wireless-endpoint';
+import { parseWirelessSuggestions } from './wireless-discovery';
 
 export const WirelessCommand = z.discriminatedUnion('type', [
   z.object({ type: z.literal('CONNECT'), ip: WirelessIp, port: WirelessPort }).strict(),
@@ -15,15 +16,8 @@ export const WirelessCommand = z.discriminatedUnion('type', [
 ]);
 export type WirelessCommandValue = z.infer<typeof WirelessCommand>;
 export async function discoverWirelessEndpoints(run: AdbRunner = runAdb) {
-  try {
-    const { stdout } = await run(['mdns', 'services'], 3000);
-    return stdout.split(/\r?\n/).flatMap(line => {
-      const match = line.trim().match(/^(\S+)\s+_adb-tls-connect\._tcp\.?\s+(\d+\.\d+\.\d+\.\d+):(\d+)$/);
-      if (!match) return [];
-      try { wirelessEndpoint(match[2], Number(match[3])); return [{ name: match[1], ip: match[2], port: Number(match[3]), state: 'DISCOVERED' }]; }
-      catch { return []; }
-    });
-  } catch { return []; }
+  const { stdout } = await run(['mdns', 'services'], 3000);
+  return parseWirelessSuggestions(stdout);
 }
 
 async function assertNoExternalSession(run: AdbRunner, serial: string) {
@@ -60,7 +54,8 @@ export async function wirelessSnapshot() {
     connections.push({ ...record, state, error: mismatch ? 'Endpoint physical identity changed.' : record.error,
       currentSessionId: owner?.sessionId, currentExecutionId: owner?.executionId });
   }
-  return { devices, connections, discovered: await discoverWirelessEndpoints(), pairingMode: 'TERMINAL_ONLY' as const };
+  const discovered = (await discoverWirelessEndpoints().catch(() => [])).filter(endpoint => endpoint.kind === 'connect');
+  return { devices, connections, discovered, pairingMode: 'TERMINAL_ONLY' as const };
 }
 
 export async function manageWireless(input: WirelessCommandValue, run: AdbRunner = runAdb) {

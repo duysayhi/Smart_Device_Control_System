@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { Play, Square, RefreshCw, Bot, Sparkles } from 'lucide-react';
+import { Play, Square, RefreshCw, Bot } from 'lucide-react';
 import type { AndroidAdbDevice } from '@/types/device';
 import type { AgentRuntimeControl } from '@/hooks/useAgentRuntimes';
 import type { PlanView, ExecutionView, AnalysisView, ClarificationView } from '@/lib/android/unified-agent/contracts';
@@ -136,7 +136,6 @@ export function UnifiedAgentPanel(props: Props) {
       <p>Chưa cấp quyền thực thi; không có bước nào được gửi từ bản phân tích này.</p>
     </section>}
     <div className="flex items-center gap-2">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-600"><Sparkles size={15} /></span>
       <h3 className="font-semibold text-sm text-slate-900">Điều khiển bằng câu lệnh</h3>
     </div>
     <label htmlFor="unified-command" className="sr-only">Câu lệnh</label>
@@ -145,12 +144,10 @@ export function UnifiedAgentPanel(props: Props) {
     <details><summary className="cursor-pointer text-slate-500">Lệnh mẫu / câu lệnh đã lưu</summary>
       <WorkflowCommandPicker disabled={pending || workerBusy || Boolean(busy)} onApply={source => { invalidate(); onText(source); }} />
     </details>
-    <p className="text-slate-500">Tự động: dùng luật cho bước rõ ràng; gọi AI khi cần hiểu câu hoặc chọn thao tác UI.</p>
-    <details><summary className="cursor-pointer text-slate-500">Chẩn đoán planner</summary>
-      <label>Chính sách chọn bước <select value={plannerMode} disabled={pending || workerBusy || Boolean(busy)} className="rounded border p-2" onChange={e => { invalidate(); setPlannerMode(e.target.value as typeof plannerMode); }}>
-        <option value="AUTO">Tự động (mặc định)</option><option value="RULES_FIRST">Tương thích: ưu tiên luật</option><option value="ADAPTIVE">Yêu cầu model chọn từng bước UI</option>
-      </select></label>
-    </details>
+    <label className="flex flex-wrap items-center gap-2">Cách chọn thao tác <select value={plannerMode} disabled={pending || workerBusy || Boolean(busy)} className="rounded border p-2" onChange={e => { invalidate(); setPlannerMode(e.target.value as typeof plannerMode); }}>
+      <option value="AUTO">Tự động</option><option value="ADAPTIVE">AI chọn từng bước trên màn hình</option><option value="RULES_FIRST">Ưu tiên thao tác có sẵn</option>
+    </select></label>
+    <p className="text-slate-500">{plannerMode === 'ADAPTIVE' ? 'Khi chạy, AI chọn thao tác trong các mục tìm thấy trên màn hình Android. Bộ điều khiển kiểm tra lại mục đó trước khi bấm.' : plannerMode === 'AUTO' ? 'Dùng thao tác đã xác định khi có đủ dữ kiện và gọi AI khi cần hiểu mục tiêu hoặc chọn bước.' : 'Ưu tiên các bước đã có cho mục tiêu này.'}</p>
     <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
       <div className="min-w-0 flex-1">
       <label htmlFor="unified-device" className="mb-1 block text-[10px] font-semibold text-slate-400">THIẾT BỊ ANDROID QUA ADB</label>

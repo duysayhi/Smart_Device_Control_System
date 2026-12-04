@@ -1,6 +1,7 @@
-import { isValidAndroidSerial, listAndroidDevices, runAdb } from '@/lib/android/adb';
+import { isValidAndroidSerial, runAdb } from '@/lib/android/adb';
 import { androidPreview } from '@/lib/android/screen-previews';
-import { readTransportIdentity } from '@/lib/android/transport-identity';
+import { captureScreenshotViaRust } from '@/lib/rust-core/client';
+import { readTransportIdentity, transportMode } from '@/lib/android/transport-identity';
 import { wirelessIdentityAllowed } from '@/lib/android/wireless-store';
 
 export async function GET(
@@ -16,19 +17,20 @@ export async function GET(
   }
 
   try {
-    const device = (await listAndroidDevices()).find((item) => item.serial === serial);
-    if (!device || device.status !== 'device') {
+    const state = await runAdb(['-s', serial, 'get-state'], 2500).catch(() => undefined);
+    if (state?.stdout.trim() !== 'device') {
       return Response.json(
         { success: false, error: 'Thiết bị chưa kết nối hoặc chưa được cấp quyền ADB.' },
         { status: 404 }
       );
     }
 
-    const wirelessIdentity = device.connectionType === 'Wi-Fi' ? await readTransportIdentity(runAdb, serial, true) : undefined;
-    if (device.connectionType === 'Wi-Fi' && (!wirelessIdentity || !await wirelessIdentityAllowed(serial, wirelessIdentity.physicalId))) {
+    const isWireless = transportMode(serial) === 'Wi-Fi';
+    const wirelessIdentity = isWireless ? await readTransportIdentity(runAdb, serial, true) : undefined;
+    if (isWireless && (!wirelessIdentity || !await wirelessIdentityAllowed(serial, wirelessIdentity.physicalId))) {
       return Response.json({ error: 'Wireless identity is unverified or changed. Screenshot refused.' }, { status: 409 });
     }
-    const screenshot = await androidPreview(serial, width);
+    const screenshot = (!width ? await captureScreenshotViaRust(serial) : null) ?? (await androidPreview(serial, width));
     if (wirelessIdentity && (await readTransportIdentity(runAdb, serial, true))?.physicalId !== wirelessIdentity.physicalId) {
       return Response.json({ error: 'Physical identity changed while capturing preview. Image discarded.' }, { status: 409 });
     }

@@ -5,7 +5,6 @@ import {
   Columns3, 
   CheckSquare, 
   Square,
-  Sparkles,
   LayoutGrid
 } from 'lucide-react';
 import { DevicePlatform, DeviceStatus } from '@/types/device';
@@ -130,7 +129,6 @@ export const DeviceFilters: React.FC<DeviceFiltersProps> = ({
           title="Chọn tất cả máy sẵn sàng nhận lệnh"
           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition"
         >
-          <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
           <span>Chọn READY</span>
         </button>
 

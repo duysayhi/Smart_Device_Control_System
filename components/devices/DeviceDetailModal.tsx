@@ -1,15 +1,21 @@
 'use client';
 
 import React from 'react';
-import { 
-  X, 
-  Home, 
-  ArrowLeft, 
-  ChevronUp, 
-  ChevronDown, 
-  Camera, 
+import {
+  X,
+  Home,
+  ArrowLeft,
+  ChevronUp,
+  ChevronDown,
+  LayoutGrid,
+  Power,
+  RefreshCw,
+  Sun,
   Type,
-  Smartphone
+  Smartphone,
+  Volume2,
+  VolumeX,
+  MousePointerClick,
 } from 'lucide-react';
 import { Device } from '@/types/device';
 import { DeviceScreen } from './DeviceScreen';
@@ -34,59 +40,102 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
 }) => {
   const [inputText, setInputText] = React.useState('');
   const [feedbackMessage, setFeedbackMessage] = React.useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [remoteStarting, setRemoteStarting] = React.useState(false);
+  const [busyControl, setBusyControl] = React.useState(false);
+  const [screenshotTick, setScreenshotTick] = React.useState(0);
+
+  const serial = device?.serial ?? '';
+  const isLiveAndroid = Boolean(device?.isLive && device?.platform === 'android');
+
+  const screenshotOverrideUrl = React.useMemo(() => {
+    if (!isLiveAndroid || !serial || !screenshotTick) return undefined;
+    return `/api/devices/${encodeURIComponent(serial)}/screenshot?t=${screenshotTick}`;
+  }, [isLiveAndroid, serial, screenshotTick]);
+
+  const refreshScreenNow = React.useCallback(() => {
+    if (isLiveAndroid) setScreenshotTick(Date.now());
+  }, [isLiveAndroid]);
 
   if (!isOpen || !device) return null;
 
+  const isOffline = device.status === 'OFFLINE' || device.status === 'UNAUTHORIZED';
+
   const openRemote = async () => {
-    setRemoteStarting(true); setFeedbackMessage(null);
+    setRemoteStarting(true);
+    setFeedbackMessage(null);
+    setErrorMessage(null);
     try {
       const response = await fetch(`/api/devices/${encodeURIComponent(device.serial)}/remote`, { method: 'POST' });
       const payload = await response.json();
-      if (!response.ok || !payload.launched) throw new Error(payload.error || 'Không thể mở điều khiển.');
+      if (!response.ok || !payload.launched) throw new Error(payload.error || 'Không thể mở điều khiển scrcpy.');
       setFeedbackMessage(payload.message);
-    } catch (error) { setFeedbackMessage(error instanceof Error ? error.message : 'Không thể mở điều khiển.'); }
-    finally { setRemoteStarting(false); }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Không thể mở điều khiển scrcpy.');
+    } finally {
+      setRemoteStarting(false);
+    }
   };
 
-  const triggerControl = (actionName: string) => {
-    setFeedbackMessage(`Đã gửi lệnh thủ công: ${actionName}`);
-    if (onSimulateAction) {
-      onSimulateAction(device.id, actionName);
+  const sendLiveControl = async (payload: Record<string, unknown>, label: string) => {
+    if (!isLiveAndroid) {
+      setFeedbackMessage(`Đã gửi lệnh mô phỏng: ${label}`);
+      onSimulateAction?.(device.id, label);
+      return;
     }
-    setTimeout(() => {
-      setFeedbackMessage(null);
-    }, 2500);
+
+    setBusyControl(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(`/api/devices/${encodeURIComponent(device.serial)}/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || 'Không gửi được lệnh tới thiết bị.');
+      setFeedbackMessage(`Đã thực thi riêng trên ${device.name}: ${label}`);
+      setTimeout(() => refreshScreenNow(), 380);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Lỗi gửi lệnh điều khiển.');
+    } finally {
+      setBusyControl(false);
+    }
   };
 
   const handleSendText = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
-    triggerControl(`Nhập văn bản: "${inputText}"`);
+    const trimmed = inputText.trim();
+    if (!trimmed) return;
+    void sendLiveControl({ action: 'text', text: trimmed, submit: true }, `Nhập chữ "${trimmed}"`);
     setInputText('');
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div 
-        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-scale-in"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
+      <div
+        className="bg-white border-2 border-zinc-950 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+        <div className="px-6 py-4 border-b-2 border-zinc-950 flex items-center justify-between bg-white">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600">
+            <div className="w-10 h-10 bg-zinc-950 text-white flex items-center justify-center">
               <Smartphone className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-extrabold uppercase tracking-tight text-zinc-950">
                   {device.name}
                 </h3>
                 <DeviceStatusBadge status={device.status} />
+                <span className="border border-zinc-950 px-2 py-0.5 text-[10px] font-bold uppercase text-zinc-950">
+                  Điều khiển đơn lẻ
+                </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium mt-0.5">
-                Serial: <span className="font-mono text-slate-600">{device.serial}</span> · IP: <span className="font-mono text-slate-600">{device.ipAddress || 'Không có dữ liệu'}</span> · {device.osVersion}
+              <p className="text-xs text-zinc-600 font-medium mt-0.5">
+                Serial: <span className="font-mono text-zinc-950">{device.serial}</span> · IP:{' '}
+                <span className="font-mono text-zinc-950">{device.ipAddress || 'Không có dữ liệu'}</span> · {device.osVersion}
               </p>
             </div>
           </div>
@@ -94,141 +143,234 @@ export const DeviceDetailModal: React.FC<DeviceDetailModalProps> = ({
           <button
             onClick={onClose}
             aria-label="Đóng chi tiết thiết bị"
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-lg transition"
+            className="p-2 text-zinc-700 hover:text-white hover:bg-zinc-950 border border-zinc-300 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Body: Left Phone View + Right Manual Controls */}
-        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-          
-          {/* Left: Phone Screen View Enlarged */}
+        {/* Modal Body: Left Interactive Mouse Phone Screen + Right Single-Device Controls */}
+        <div className="flex-1 overflow-y-auto p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          {/* Left: Phone Screen View Enlarged with Direct Mouse Tap & Swipe */}
           <div className="md:col-span-5 flex flex-col items-center justify-center">
-            <div className="w-full max-w-[260px] drop-shadow-xl">
-              <DeviceScreen device={device} interactive={false} />
+            <div className="w-full max-w-[270px]">
+              <DeviceScreen
+                device={device}
+                interactive={!isOffline}
+                screenshotOverrideUrl={screenshotOverrideUrl}
+                onDirectTap={(xPct, yPct) =>
+                  void sendLiveControl(
+                    { action: 'tap', xPct, yPct },
+                    `Chạm chuột (${Math.round(xPct * 100)}%, ${Math.round(yPct * 100)}%)`,
+                  )
+                }
+                onDirectSwipe={(x1Pct, y1Pct, x2Pct, y2Pct) =>
+                  void sendLiveControl(
+                    { action: 'swipe', x1Pct, y1Pct, x2Pct, y2Pct, durationMs: 280 },
+                    'Vuốt bằng chuột',
+                  )
+                }
+              />
             </div>
-            <span className="text-[11px] text-slate-400 mt-3 font-medium">
-              {device.isLive ? 'Ảnh chụp màn hình qua ADB' : 'Màn hình mô phỏng'}
-            </span>
+
+            <div className="mt-3 flex items-center gap-2 text-[11px] font-semibold text-zinc-700">
+              <MousePointerClick className="w-3.5 h-3.5 text-zinc-950" />
+              <span>Bấm để Chạm · Kéo chuột để Vuốt trực tiếp</span>
+            </div>
+
+            {isLiveAndroid && (
+              <button
+                type="button"
+                onClick={refreshScreenNow}
+                className="mt-2 inline-flex items-center gap-1.5 border border-zinc-950 bg-white px-3 py-1 text-[11px] font-bold uppercase text-zinc-950 hover:bg-zinc-950 hover:text-white transition"
+              >
+                <RefreshCw className="w-3 h-3" /> Làm mới màn hình ngay
+              </button>
+            )}
           </div>
 
-          {/* Right: Manual Control Toolbar & Device Diagnostics */}
-          <div className="md:col-span-7 flex flex-col gap-5">
-            {device.isLive && device.platform === 'android' && <div className="rounded-lg border border-indigo-100 bg-indigo-50 p-3 text-xs space-y-2">
-              <button type="button" onClick={() => void openRemote()} disabled={remoteStarting || device.status !== 'READY' || Boolean(task && !task.finishedAt)}
-                className="rounded-md bg-indigo-600 text-white px-3 py-2 disabled:opacity-50">{remoteStarting ? 'Đang mở…' : 'Mở màn hình điều khiển Android'}</button>
-              <p className="text-slate-600">Cửa sổ scrcpy mở trên máy chủ Windows, hỗ trợ chuột/bàn phím qua USB hoặc Wi-Fi. Đóng cửa sổ trước khi chạy Agent.</p>
-            </div>}
-            {task && <div className="border-b border-slate-200 pb-3 text-xs space-y-2 break-words" aria-label="Agent thiết bị">
-              <strong>{task.deviceId} · {task.status}</strong><p>{task.request}</p><p>{task.latest?.reason}</p>
-              <p>{task.latest?.verifiedSubgoals ?? 0}/{task.latest?.totalSubgoals ?? 0} mục tiêu con</p>
-              {task.latest?.recovery && <RecoveryProgressView recovery={task.latest.recovery} />}
-            </div>}
-            {feedbackMessage && (
-              <div className="px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-lg text-xs font-semibold text-indigo-700 animate-fade-in flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
-                <span>{feedbackMessage}</span>
+          {/* Right: Single-Device Control Toolbar & Diagnostics */}
+          <div className="md:col-span-7 flex flex-col gap-4">
+            {task && (
+              <div className="border border-zinc-950 bg-zinc-50 p-3 text-xs space-y-1.5 break-words" aria-label="Agent thiết bị">
+                <strong>
+                  {task.deviceId} · {task.status}
+                </strong>
+                <p>{task.request}</p>
+                <p className="text-zinc-600">{task.latest?.reason}</p>
+                <p>
+                  {task.latest?.verifiedSubgoals ?? 0}/{task.latest?.totalSubgoals ?? 0} mục tiêu con
+                </p>
+                {task.latest?.recovery && <RecoveryProgressView recovery={task.latest.recovery} />}
               </div>
             )}
 
-            {/* Hardware Controls */}
-            <fieldset disabled={device.isLive} className="bg-slate-50 rounded-xl p-4 border border-slate-200 disabled:opacity-50">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
-                Thao tác phím điều hướng hệ thống
+            {errorMessage && (
+              <div className="px-3 py-2 bg-zinc-950 text-white text-xs font-semibold">
+                Lỗi: {errorMessage}
+              </div>
+            )}
+
+            {feedbackMessage && (
+              <div className="px-3 py-2 bg-zinc-100 border border-zinc-950 text-xs font-semibold text-zinc-950">
+                {feedbackMessage}
+              </div>
+            )}
+
+            {/* Hardware & Gesture Controls — NOW ENABLED FOR REAL LIVE DEVICES */}
+            <fieldset disabled={isOffline || busyControl} className="bg-zinc-50 p-4 border border-zinc-950 disabled:opacity-50">
+              <h4 className="text-xs font-extrabold text-zinc-950 uppercase tracking-wider mb-3">
+                Điều khiển phím cứng & thao tác đơn lẻ
               </h4>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <button
-                  onClick={() => triggerControl('Phím Back (Quay lại)')}
-                  className="flex flex-col items-center justify-center p-2.5 bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 border border-slate-200 rounded-lg text-slate-700 text-xs font-medium transition shadow-xs"
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'wake' }, 'Đánh thức màn hình (AOD)')}
+                  className="flex flex-col items-center justify-center p-2.5 bg-zinc-950 text-white hover:bg-zinc-800 border border-zinc-950 text-xs font-bold transition"
+                >
+                  <Sun className="w-4 h-4 mb-1" />
+                  <span>Đánh thức AOD</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'BACK' }, 'Phím Back')}
+                  className="flex flex-col items-center justify-center p-2.5 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 text-xs font-bold transition"
                 >
                   <ArrowLeft className="w-4 h-4 mb-1" />
-                  <span>Quay lại (Back)</span>
+                  <span>Quay lại</span>
                 </button>
                 <button
-                  onClick={() => triggerControl('Phím Home (Màn hình chính)')}
-                  className="flex flex-col items-center justify-center p-2.5 bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 border border-slate-200 rounded-lg text-slate-700 text-xs font-medium transition shadow-xs"
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'HOME' }, 'Phím Home')}
+                  className="flex flex-col items-center justify-center p-2.5 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 text-xs font-bold transition"
                 >
                   <Home className="w-4 h-4 mb-1" />
-                  <span>Trang chủ (Home)</span>
+                  <span>Trang chủ</span>
                 </button>
                 <button
-                  onClick={() => triggerControl('Chụp màn hình (Screenshot)')}
-                  className="flex flex-col items-center justify-center p-2.5 bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 border border-slate-200 rounded-lg text-slate-700 text-xs font-medium transition shadow-xs"
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'APP_SWITCH' }, 'Đa nhiệm')}
+                  className="flex flex-col items-center justify-center p-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-400 text-zinc-900 text-xs font-semibold transition"
                 >
-                  <Camera className="w-4 h-4 mb-1" />
-                  <span>Chụp màn hình</span>
+                  <LayoutGrid className="w-4 h-4 mb-1" />
+                  <span>Đa nhiệm</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'VOLUME_UP' }, 'Tăng âm lượng')}
+                  className="flex flex-col items-center justify-center p-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-400 text-zinc-900 text-xs font-semibold transition"
+                >
+                  <Volume2 className="w-4 h-4 mb-1" />
+                  <span>Vol +</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'VOLUME_DOWN' }, 'Giảm âm lượng')}
+                  className="flex flex-col items-center justify-center p-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-400 text-zinc-900 text-xs font-semibold transition"
+                >
+                  <VolumeX className="w-4 h-4 mb-1" />
+                  <span>Vol −</span>
                 </button>
               </div>
 
-              {/* Touch Gestures: Vuốt lên / Vuốt xuống */}
-              <div className="grid grid-cols-2 gap-2.5 mt-2.5">
+              {/* Quick Swipes + Power */}
+              <div className="grid grid-cols-3 gap-2 mt-2.5">
                 <button
-                  onClick={() => triggerControl('Vuốt lên (Swipe Up)')}
-                  className="flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 border border-slate-200 rounded-lg text-slate-700 text-xs font-medium transition shadow-xs"
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'swipe', direction: 'up' }, 'Vuốt lên')}
+                  className="flex items-center justify-center gap-1.5 py-2 px-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 text-xs font-bold transition"
                 >
                   <ChevronUp className="w-4 h-4" />
-                  <span>Vuốt lên (Scroll Up)</span>
+                  <span>Vuốt lên</span>
                 </button>
                 <button
-                  onClick={() => triggerControl('Vuốt xuống (Swipe Down)')}
-                  className="flex items-center justify-center gap-2 py-2 px-3 bg-white hover:bg-indigo-50 hover:text-indigo-600 hover:border-indigo-200 border border-slate-200 rounded-lg text-slate-700 text-xs font-medium transition shadow-xs"
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'swipe', direction: 'down' }, 'Vuốt xuống')}
+                  className="flex items-center justify-center gap-1.5 py-2 px-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-950 text-zinc-950 text-xs font-bold transition"
                 >
                   <ChevronDown className="w-4 h-4" />
-                  <span>Vuốt xuống (Scroll Down)</span>
+                  <span>Vuốt xuống</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void sendLiveControl({ action: 'key', keycode: 'POWER' }, 'Phím Nguồn')}
+                  className="flex items-center justify-center gap-1.5 py-2 px-2 bg-white hover:bg-zinc-950 hover:text-white border border-zinc-400 text-zinc-900 text-xs font-semibold transition"
+                >
+                  <Power className="w-4 h-4" />
+                  <span>Nguồn</span>
                 </button>
               </div>
             </fieldset>
 
-            {/* Text Input Simulation */}
-            <fieldset disabled={device.isLive} className="bg-slate-50 rounded-xl p-4 border border-slate-200 disabled:opacity-50">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <Type className="w-4 h-4 text-indigo-600" />
-                <span>Nhập văn bản từ xa (Remote Text Input)</span>
+            {/* Remote Text Input — NOW ENABLED FOR REAL LIVE DEVICES */}
+            <fieldset disabled={isOffline || busyControl} className="bg-zinc-50 p-4 border border-zinc-950 disabled:opacity-50">
+              <h4 className="text-xs font-extrabold text-zinc-950 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <Type className="w-4 h-4 text-zinc-950" />
+                <span>Nhập văn bản trực tiếp vào máy này</span>
               </h4>
               <form onSubmit={handleSendText} className="flex gap-2">
                 <input
                   type="text"
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Gõ văn bản muốn truyền vào thiết bị..."
-                  className="flex-1 px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                  placeholder="Chạm chuột vào ô nhập trên ảnh rồi gõ chữ ở đây..."
+                  className="flex-1 px-3 py-2 text-xs bg-white border border-zinc-950 text-zinc-950 placeholder-zinc-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold transition shrink-0"
+                  className="px-3.5 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold uppercase transition shrink-0"
                 >
-                  Gửi vào máy
+                  Gửi + Enter
                 </button>
               </form>
             </fieldset>
 
+            {/* Optional Scrcpy Window */}
+            {isLiveAndroid && (
+              <div className="border border-zinc-300 bg-white p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                <span className="text-zinc-600">Cần mượt 60FPS? Có thể mở thêm cửa sổ scrcpy trên PC:</span>
+                <button
+                  type="button"
+                  onClick={() => void openRemote()}
+                  disabled={remoteStarting || device.status !== 'READY' || Boolean(task && !task.finishedAt)}
+                  className="border border-zinc-950 bg-white px-3 py-1.5 text-xs font-bold uppercase text-zinc-950 hover:bg-zinc-950 hover:text-white disabled:opacity-45 transition"
+                >
+                  {remoteStarting ? 'Đang mở…' : 'Mở cửa sổ scrcpy'}
+                </button>
+              </div>
+            )}
+
             {/* Device Diagnostic Details */}
-            <div className="border border-slate-200 rounded-xl p-4 bg-white space-y-2">
-              <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Thông số kỹ thuật & Cổng kết nối
+            <div className="border border-zinc-300 p-3.5 bg-white space-y-1.5">
+              <h4 className="text-[11px] font-extrabold text-zinc-700 uppercase tracking-wider">
+                Thông số thiết bị
               </h4>
-              <div className="grid grid-cols-2 gap-y-2 text-xs text-slate-600">
-                <div>Pin & Nguồn: <strong className="text-slate-800">{device.batteryLevel === undefined ? 'Không có dữ liệu' : `${device.batteryLevel}%`}</strong></div>
-                <div>Kiểu kết nối: <strong className="text-slate-800">{device.connectionType}</strong></div>
-                <div>Độ phân giải: <strong className="text-slate-800">{device.resolution}</strong></div>
-                <div>Hệ điều hành: <strong className="text-slate-800">{device.osVersion}</strong></div>
-                <div>Địa chỉ IP: <strong className="text-slate-800 font-mono">{device.ipAddress || 'Không có dữ liệu'}</strong></div>
-                <div>Hoạt động gần nhất: <strong className="text-slate-800">{device.lastActive || 'Không có dữ liệu'}</strong></div>
+              <div className="grid grid-cols-2 gap-y-1.5 text-xs text-zinc-600">
+                <div>
+                  Pin: <strong className="text-zinc-950">{device.batteryLevel === undefined ? '—' : `${device.batteryLevel}%`}</strong>
+                </div>
+                <div>
+                  Kết nối: <strong className="text-zinc-950">{device.connectionType}</strong>
+                </div>
+                <div>
+                  Độ phân giải: <strong className="text-zinc-950">{device.resolution || '—'}</strong>
+                </div>
+                <div>
+                  Hệ điều hành: <strong className="text-zinc-950">{device.osVersion}</strong>
+                </div>
               </div>
             </div>
-
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50/70 flex items-center justify-between">
-          <div className="text-xs text-slate-500">
-            {device.serial}
+        <div className="px-6 py-3 border-t-2 border-zinc-950 bg-zinc-50 flex items-center justify-between">
+          <div className="text-xs font-mono text-zinc-600">
+            {device.serial} · Chỉ tác động lên duy nhất thiết bị này
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold transition"
+            className="px-4 py-2 bg-zinc-950 hover:bg-zinc-800 text-white text-xs font-bold uppercase transition"
           >
             Đóng cửa sổ
           </button>

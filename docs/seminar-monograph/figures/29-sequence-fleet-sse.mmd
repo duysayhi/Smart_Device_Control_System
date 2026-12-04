@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Dashboard
+  participant P1 as Fleet Stream
+  participant P2 as Android A
+  participant P3 as iPhone B
+  P0->>P1: Yêu cầu thực thi có phạm vi
+  P1->>P2: Thao tác ADB
+  P1->>P3: Thao tác WDA
+  P2-->>P1: Tiến độ Android
+  P1-->>P0: Sự kiện A
+  P3-->>P1: Kết quả iOS
+  P1-->>P0: Kết quả A, B

@@ -1,0 +1,15 @@
+flowchart LR
+  P0["Người vận hành"]
+  P1["Chủ điện thoại"]
+  subgraph System["Phone Commander"]
+    U0(["Đăng nhập"])
+    U1(["Chọn thiết bị"])
+    U2(["Gửi mục tiêu AI"])
+    U3(["Chấp thuận phiên"])
+    U4(["Kết thúc phiên"])
+  end
+  P0 --- U0
+  P0 --- U1
+  P0 --- U2
+  P1 --- U3
+  P1 --- U4
